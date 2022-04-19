@@ -1,0 +1,58 @@
+@startuml
+' !pragma useVerticalIf on < switch を立て描画するオプション
+
+title 分岐処理
+
+start
+
+:if 文;
+
+if (x>0) then (true)
+    : if 文;
+endif
+
+:複数条件分岐;
+
+if (x==1) then (x==1)
+    :複数条件分岐;
+else if (x==2) then (x==2)
+    :複数条件分岐;
+else (default)
+    :複数条件分岐;
+endif
+
+:switch 文;
+
+switch (i)
+case ( i == 1 )
+  :Text 1;
+case ( i == 2 ) 
+  :Text 2;
+case ( default )
+  :Text 3;
+endswitch
+
+:繰り返し文（while文）;
+
+while (i < 10)
+    : while 文（前判定）;
+endwhile
+
+repeat 
+    : while 文（後判定）;
+repeat while (i < 10)
+
+:繰り返し文（for文ぽい書き方）;
+
+:i=0;
+
+repeat 
+    : for 文ぽい書き方;
+    : i ++;
+repeat while (i < 10)
+
+
+
+stop
+
+@enduml

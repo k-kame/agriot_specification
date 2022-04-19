@@ -1,0 +1,47 @@
+@startuml
+' !pragma useVerticalIf on < switch を立て描画するオプション
+
+title クラス図 サンプル
+
+class Sample01 {
+    ' vatiables
+    - private 
+    # protected
+    ' member functions
+    ~ package private()
+    + public()
+}
+
+class Sample02 {
+    ' vatiables
+    __public member__
+    separator
+    ..
+    separator
+    ==
+    separator
+    --
+    - private 
+    # protected
+    ' member functions
+    __private member__
+    ~ package private()
+    + public()
+}
+
+Sample01 -> Sample02
+
+note "This is a floating note" as N1
+Sample01 .. N1
+N1 .. Sample02
+
+note top of Sample01: comment
+note left of Sample01: comment
+note bottom of Sample01: This is a \n note
+
+
+class Sample02
+note right: "note for sample02" as N03
+
+
+@enduml
