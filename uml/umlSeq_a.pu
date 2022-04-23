@@ -2,42 +2,80 @@
 
 @startuml
 
-actor tbmain as tbmain
+title Agriot シーケンス図
 
+' ---------- define classigier
+' ----- input
+actor controller as controller
+participant agriot_teleop_ds4 as agriot_teleop_ds4
+participant agriot_mode as agriot_mode
+' ----- mode
+participant agriot_manual as agriot_manual
+participant agriot_assist as agriot_assist 
+participant agriot_navigation as agriot_navigation
+' ----- autonomic nurvous system
+participant agriot_autonomic as agriot_autonomic
+control turtlebot3_ino as turtlebot3_ino 
+' ----- logging / monitoring
+collections rqt as rqt
+database logger as logger
+
+' ----------
+
+group mode
+    controller -> agriot_teleop_ds4 : 
+    agriot_teleop_ds4 -> agriot_mode : axis/button
+end
+
+group #LightBlue manual : pure manual control
+    agriot_mode -> agriot_manual : cmd_mode
+    agriot_mode -> agriot_manual : cmd_move
+    agriot_manual -> turtlebot3_ino : cmd_vel
+end
+
+group #LightBlue assist : manual control with ANS
+    agriot_mode -> agriot_assist : cmd_mode
+    agriot_mode -> agriot_assist : cmd_move
+    agriot_assist -> agriot_autonomic : cmd_move
+    activate agriot_autonomic
+    ' agriot_autonomic -> turtlebot3_ino :cmd_vel
+end
+
+group #LightBlue navigation : auto control with navigation and ANS
+    agriot_mode -> agriot_navigation : cmd_mode
+    agriot_navigation -> agriot_autonomic : cmd_move
+    ' agriot_autonomic -> turtlebot3_ino :cmd_vel
+end
+
+group #pink autonomic nervous system (ANS)
+    agriot_autonomic -> turtlebot3_ino :cmd_vel
+    deactivate agriot_autonomic
+    agriot_autonomic <- turtlebot3_ino : sensor_imu
+end
 ' original subscriber in turtlebot3_core
-boundary cmd_vel_sub
-boundary sub_motor_power_sub
-boundary sound_sub
-boundary reset_sub
+' boundary cmd_vel_sub
+' boundary sub_motor_power_sub
+' boundary sound_sub
+' boundary reset_sub
 ' 
-cmd_vel_sub <- tbmain
-sub_motor_power_sub <- tbmain
-sound_sub <- tbmain
-reset_sub <- tbmain
-
 ' original publisher in turtlebot3_core
-sensor_state_pub -> tbmain
-version_info_pub -> tbmain
-imu_pub -> tbmain
-cmd_vel_rc100_pub -> tbmain
-odom_pub -> tbmain
-joint_states_pub -> tbmain
-battery_state_pub -> tbmain
-mag_pub -> tbmain
-
-' new subscriber for agriot
-boundary ledbar_sub
-boundary lcd_sub
-boundary mc331cr_sub
+' version_info_pub -> user
+' cmd_vel_rc100_pub -> user
+' odom_pub -> user
+' joint_states_pub -> user
+' battery_state_pub -> user
 ' 
-ledbar_sub <- tbmain
-lcd_sub <- tbmain
-mc331cr_sub <- tbmain
+' imu_pub -> user
+' mag_pub -> user
+' mag9dof_pub -> user
+' motor_state-> user
+' gps_pub -> user
 
-' new publisher for agriot
-gps_pub -> tbmain
-mag9dof_pub -> tbmain
-switch_pub -> tbmain
+group #Gold monitoring
+    turtlebot3_ino -> rqt : data_sensor
+    turtlebot3_ino -> logger : data_sensor
+end
+
 
 @enduml
 
