@@ -2,42 +2,161 @@
 
 @startuml
 
-actor tbmain as tbmain
+title Agriot　管制系／制御系　シーケンス図
 
+' ------------------------------------------------------------
+' ---------- define classifier
+' ------------------------------------------------------------
+
+' ===== Mission control system =========================
+' ----- input
+actor controller as controller
+participant agriot_teleop_ds4 as agriot_teleop_ds4
+' ----- director
+box Director
+participant agriot_mode as agriot_mode
+' 
+participant agriot_puermanual as agriot_puremanual
+participant agriot_manual as agriot_manual 
+participant agriot_navigation as agriot_navigation
+end box
+' ----- main planner
+box Main planner
+participant agriot_plan_main as agriot_plan_main 
+end box
+' ----- planner
+box Sub planner 
+participant agriot_plan_avoidobject as agriot_plan_avoidobject
+end box
+' ----- route database
+box Route DB #White
+database DB_route_main as DB_route_main
+database DB_route_sub1 as DB_route_sub1
+' 
+participant DBMS as DBMS
+end box
+' ----- messages
+box Messages #White
+entity cmd_mode as cmd_mode
+entity nextpoint as nextpoint
+entity cmd_vel_tmp as cmd_vel_tmp
+' ----- published turtlebot3 data
+entity imu as imu
 ' original subscriber in turtlebot3_core
-boundary cmd_vel_sub
-boundary sub_motor_power_sub
-boundary sound_sub
-boundary reset_sub
+' boundary sub_motor_power_sub
+' boundary sound_sub
+' boundary reset_sub
 ' 
-cmd_vel_sub <- tbmain
-sub_motor_power_sub <- tbmain
-sound_sub <- tbmain
-reset_sub <- tbmain
-
 ' original publisher in turtlebot3_core
-sensor_state_pub -> tbmain
-version_info_pub -> tbmain
-imu_pub -> tbmain
-cmd_vel_rc100_pub -> tbmain
-odom_pub -> tbmain
-joint_states_pub -> tbmain
-battery_state_pub -> tbmain
-mag_pub -> tbmain
-
-' new subscriber for agriot
-boundary ledbar_sub
-boundary lcd_sub
-boundary mc331cr_sub
+' version_info_pub
+' cmd_vel_rc100_pub
+' odom_pub
+' joint_states_pub
+' battery_state_pub
 ' 
-ledbar_sub <- tbmain
-lcd_sub <- tbmain
-mc331cr_sub <- tbmain
+' imu_pub
+' mag_pub
+' mag9dof_pub
+' motor_state
+' gps_pub
+end box
 
-' new publisher for agriot
-gps_pub -> tbmain
-mag9dof_pub -> tbmain
-switch_pub -> tbmain
+
+' ===== Robot control system =========================
+' ----- autonomic nurvous system
+box Automnous nerve system (ANS) #pink
+participant agriot_detectstrand as agriot_detectstrand
+participant agriot_ANS as agriot_ANS
+participant agriot_main as agriot_main
+end box
+' ----- driver
+box Driver #pink
+control turtlebot3_ino as turtlebot3_ino 
+end box
+' ----- Agriot monitoring system
+box Monitoring
+database logger as logger
+collections rqt as rqt
+end box
+' ----------
+
+
+' ------------------------------------------------------------
+' ---------- sequences
+' ------------------------------------------------------------
+== Mission control system ==
+group operator / manual control (pure manual)
+    controller -> agriot_teleop_ds4 : 
+    agriot_teleop_ds4 -> agriot_mode : axis/button
+    ' 
+    agriot_mode -> cmd_mode : cmd_mode (manual/navigation, ANS on/off)
+    ' 
+    agriot_mode -> cmd_vel_tmp : cmd_vel
+end
+
+' group #LightBlue manual control with ANS
+'     agriot_mode -> agriot_manual : cmd_mode:manual
+'     agriot_mode -> agriot_manual : cmd_move
+'     agriot_manual -> agriot_plan_main : cmd_vel
+' end
+
+group #LightBlue navigation
+    agriot_mode -> agriot_manual : cmd_mode:navigation
+    agriot_manual -> agriot_plan_main : cmd:generate new root
+end
+
+== DB management system ==
+
+group #gold generate new main route
+agriot_plan_main -> DBMS : new route
+DBMS -> DB_route_main : insert new route
+end
+
+group #gold generate new sub route
+agriot_plan_avoidobject -> DBMS : new route
+DBMS -> DB_route_sub1 : insert new route
+end
+
+group #Gold next point control
+DBMS -> DB_route_main : select
+DBMS -> DB_route_sub1 : select
+' 
+DBMS -> nextpoint : next point
+end
+
+== Robot control system ==
+
+group transfer control (anual, ANS off)
+agriot_main -> cmd_mode : select : manual, ANS off
+agriot_main -> cmd_vel_tmp : select
+agriot_main -> turtlebot3_ino : cmd_vel
+end
+
+group #lightgreen transfer control (manual, ANS on) 
+agriot_main -> cmd_mode : select : manual, ANS on
+agriot_main -> cmd_vel_tmp : select
+agriot_main -> turtlebot3_ino : cmd_vel
+end
+
+== Autonomouse nerve system ==
+group state publisher
+turtlebot3_ino -> imu : publish
+end
+
+group detect strand
+agriot_detectstrand <- imu : select
+agriot_detectstrand -> agriot_plan_avoidobject
+agriot_plan_avoidobject -> DB_route_sub1
+end
+
+
+== Monitoring ==
+
+' group #Yellow monitoring
+'     turtlebot3_ino -> rqt : data_sensor
+'     turtlebot3_ino -> logger : data_sensor
+' end
+
+====
 
 @enduml
-
