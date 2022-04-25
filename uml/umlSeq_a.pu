@@ -14,34 +14,29 @@ actor controller as controller
 participant agriot_teleop_ds4 as agriot_teleop_ds4
 ' ----- director
 box Director
-participant agriot_mode as agriot_mode
-' 
-participant agriot_puermanual as agriot_puremanual
-participant agriot_manual as agriot_manual 
+participant agriot_manual as agriot_manual
 participant agriot_navigation as agriot_navigation
 end box
 ' ----- main planner
-box Main planner
+box Planner
 participant agriot_plan_main as agriot_plan_main 
 end box
-' ----- planner
-box Sub planner 
-participant agriot_plan_avoidobject as agriot_plan_avoidobject
-end box
 ' ----- route database
-box Route DB #White
+box Route DB #gold
 database DB_route_main as DB_route_main
-database DB_route_sub1 as DB_route_sub1
+' database DB_route_sub1 as DB_route_sub1
 ' 
 participant DBMS as DBMS
 end box
-' ----- messages
-box Messages #White
+' ----- messages from operater/navigater
+box Messages from ope/navi #White
 entity cmd_mode as cmd_mode
 entity nextpoint as nextpoint
 entity cmd_vel_tmp as cmd_vel_tmp
 ' ----- published turtlebot3 data
-entity imu as imu
+' entity cmd_vel as cmd_vel
+' entity imu as imu
+' 
 ' original subscriber in turtlebot3_core
 ' boundary sub_motor_power_sub
 ' boundary sound_sub
@@ -61,111 +56,104 @@ entity imu as imu
 ' gps_pub
 end box
 
-' ===== for pure manual control =========================
-box Tee for pure manual control 
-participant tee_temp2true
-entity cmd_vel as cmd_vel
-end box
-
 ' ===== Robot control system =========================
 ' ----- autonomic nurvous system
 box Automnous nerve system (ANS) #pink
-participant agriot_detectstrand as agriot_detectstrand
-participant agriot_ANS as agriot_ANS
+participant agriot_stranddetecter as agriot_stranddetecter
+entity marker_strand as marker_strand
+participant agriot_newrunner as agriot_newrunner
+' 
 participant agriot_main as agriot_main
 end box
+
+' ----- messages from robot
+box Messages from robot #White
+entity cmd_vel as cmd_vel
+entity imu as imu
+end box
+
 ' ----- driver
-box Driver #pink
+box Instinct of the robot #pink
 control turtlebot3_ino as turtlebot3_ino 
 end box
 ' ----- Agriot monitoring system
 box Monitoring
 database logger as logger
 collections rqt as rqt
+collections rviz as rviz
 end box
 ' ----------
-
 
 ' ------------------------------------------------------------
 ' ---------- sequences
 ' ------------------------------------------------------------
 == Mission control system ==
-group operator / manual control (pure manual)
-    controller -> agriot_teleop_ds4 : 
-    agriot_teleop_ds4 -> agriot_mode : axis/button
-    ' 
-    agriot_mode -> cmd_mode : cmd_mode (manual/navigation, ANS on/off)
-    ' 
-    agriot_mode -> cmd_vel_tmp : cmd_vel
-end
-
-' group #LightBlue manual control with ANS
-'     agriot_mode -> agriot_manual : cmd_mode:manual
-'     agriot_mode -> agriot_manual : cmd_move
-'     agriot_manual -> agriot_plan_main : cmd_vel
-' end
-
-group #LightBlue navigation
-    agriot_mode -> agriot_manual : cmd_mode:navigation
-    agriot_manual -> agriot_plan_main : cmd:generate new root
+group operator
+controller -> agriot_teleop_ds4 : 
+agriot_teleop_ds4 -> agriot_manual : pub axis/button
+' 
+agriot_manual -> cmd_mode : pub conditions (manual/navigation, ANS on/off)
+    group if (manual, ANS off) = puer manual control
+    agriot_manual -> cmd_vel_tmp : pub
+    end
+    group if (manual, ANS on)
+    agriot_manual -> nextpoint : pub
+    end
+    group #lightblue if (navigation, ANS on) 
+    agriot_manual -> agriot_navigation : call
+    agriot_navigation -> agriot_plan_main : call
+    end
 end
 
 == DB management system ==
-
 group #gold generate new main route
-agriot_plan_main -> DBMS : new route
+agriot_plan_main -> DBMS : generate new route
 DBMS -> DB_route_main : insert new route
-end
-
-group #gold generate new sub route
-agriot_plan_avoidobject -> DBMS : new route
-DBMS -> DB_route_sub1 : insert new route
 end
 
 group #Gold next point control
 DBMS -> DB_route_main : select
-DBMS -> DB_route_sub1 : select
-' 
-DBMS -> nextpoint : next point
+DBMS -> nextpoint : pub
 end
 
 == Robot control system ==
 
-group copy cmd_vel_temp to cmd_vel
-tee_temp2true -> cmd_vel_tmp : select
-tee_temp2true -> cmd_vel : select
+group instinctive act of the robot
+turtlebot3_ino -> cmd_vel : sub
+turtlebot3_ino -> imu : pub
 end
 
-group transfer control (anual, ANS off)
-agriot_main -> cmd_mode : select : manual, ANS off
-agriot_main -> cmd_vel_tmp : select
-agriot_main -> turtlebot3_ino : cmd_vel
+group transfer control (manual/navigation, ANS on/off)
+agriot_main -> cmd_mode : check conditions for (manual/nav., ANS off)
+group if (manual, ANS off) = pure manual control
+    agriot_main -> cmd_vel_tmp : sub
+    agriot_main -> cmd_vel : pub
 end
-
-group #lightgreen transfer control (manual, ANS on) 
-agriot_main -> cmd_mode : select : manual, ANS on
-agriot_main -> cmd_vel_tmp : select
-agriot_main -> turtlebot3_ino : cmd_vel
+group if (manual, ANS on)
+    agriot_main -> nextpoint : sub
+    agriot_main -> cmd_vel : pub
+    agriot_main -> marker_strand : sub
+end
 end
 
 == Autonomouse nerve system ==
-group state publisher
-turtlebot3_ino -> imu : publish
+group strand detecter (observer)
+agriot_stranddetecter -> imu : sub
+agriot_stranddetecter -> marker_strand : pub
 end
 
-group detect strand
-agriot_detectstrand <- imu : select
-agriot_detectstrand -> agriot_plan_avoidobject
-agriot_plan_avoidobject -> DB_route_sub1
+group newrunner (controller)
+agriot_newrunner -> agriot_stranddetecter
+agriot_newrunner -> imu : sub
+agriot_newrunner -> cmd_vel : pub
 end
-
 
 == Monitoring ==
-
-' group #Yellow monitoring
-'     turtlebot3_ino -> rqt : data_sensor
-'     turtlebot3_ino -> logger : data_sensor
-' end
+group #Yellow monitoring
+    turtlebot3_ino -> logger
+    turtlebot3_ino -> rqt
+    turtlebot3_ino -> rviz
+end
 
 ====
 
