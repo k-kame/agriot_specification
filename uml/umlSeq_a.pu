@@ -61,6 +61,11 @@ entity imu as imu
 ' gps_pub
 end box
 
+' ===== for pure manual control =========================
+box Tee for pure manual control 
+participant tee_temp2true
+entity cmd_vel as cmd_vel
+end box
 
 ' ===== Robot control system =========================
 ' ----- autonomic nurvous system
@@ -125,6 +130,11 @@ DBMS -> nextpoint : next point
 end
 
 == Robot control system ==
+
+group copy cmd_vel_temp to cmd_vel
+tee_temp2true -> cmd_vel_tmp : select
+tee_temp2true -> cmd_vel : select
+end
 
 group transfer control (anual, ANS off)
 agriot_main -> cmd_mode : select : manual, ANS off
