@@ -10,7 +10,7 @@ title Agriot　管制系／制御系　シーケンス図
 
 ' ===== Mission control system =========================
 ' ----- input
-actor controller as controller
+actor operater as operater
 participant agriot_teleop_ds4 as agriot_teleop_ds4
 ' ----- director
 box Director
@@ -18,7 +18,7 @@ participant agriot_manual as agriot_manual
 participant agriot_navigation as agriot_navigation
 end box
 ' ----- main planner
-box Planner
+box Planner #gold
 participant agriot_plan_main as agriot_plan_main 
 end box
 ' ----- route database
@@ -31,7 +31,7 @@ end box
 ' ----- messages from operater/navigater
 box Messages from ope/navi #White
 entity cmd_mode as cmd_mode
-entity nextpoint as nextpoint
+entity target_static as target_static
 entity cmd_vel_tmp as cmd_vel_tmp
 ' ----- published turtlebot3 data
 ' entity cmd_vel as cmd_vel
@@ -61,7 +61,8 @@ end box
 box Automnous nerve system (ANS) #pink
 participant agriot_stranddetecter as agriot_stranddetecter
 entity marker_strand as marker_strand
-participant agriot_newrunner as agriot_newrunner
+participant agriot_strandaverter as agriot_strandaverter
+entity target_dynamic as target_dynamic
 ' 
 participant agriot_main as agriot_main
 end box
@@ -89,17 +90,26 @@ end box
 ' ------------------------------------------------------------
 == Mission control system ==
 group operator
-controller -> agriot_teleop_ds4 : 
-agriot_teleop_ds4 -> agriot_manual : pub axis/button
-' 
+operater -> agriot_teleop_ds4 : operate
+agriot_teleop_ds4 -> agriot_manual : pub [axis/button]
+agriot_manual -> agriot_teleop_ds4 : sub [axis/button]
+
 agriot_manual -> cmd_mode : pub conditions (manual/navigation, ANS on/off)
-    group if (manual, ANS off) = puer manual control
+    note right of agriot_teleop_ds4
+        1) と 2, 3) は rosparam で立ち上げ分ける
+    end note
+    group 1) if (manual, ANS off) = puer manual control
     agriot_manual -> cmd_vel_tmp : pub
+    activate cmd_vel_tmp
     end
-    group if (manual, ANS on)
-    agriot_manual -> nextpoint : pub
+    note right of agriot_teleop_ds4
+        2) と 3) は操作で動的に切り替える
+    end note
+    group #lightgreen 2) if (manual, ANS on)
+    agriot_manual -> target_static : pub
+    activate target_static #lightgreen
     end
-    group #lightblue if (navigation, ANS on) 
+    group #lightblue 3) if (navigation, ANS on) 
     agriot_manual -> agriot_navigation : call
     agriot_navigation -> agriot_plan_main : call
     end
@@ -113,24 +123,32 @@ end
 
 group #Gold next point control
 DBMS -> DB_route_main : select
-DBMS -> nextpoint : pub
+DBMS -> target_static : pub
 end
 
 == Robot control system ==
 
-group instinctive act of the robot
+group instinctive act
 turtlebot3_ino -> cmd_vel : sub
+activate cmd_vel #lightgreen
 turtlebot3_ino -> imu : pub
 end
 
 group transfer control (manual/navigation, ANS on/off)
 agriot_main -> cmd_mode : check conditions for (manual/nav., ANS off)
-group if (manual, ANS off) = pure manual control
+note right of cmd_mode
+    1) と 2, 3) は rosparam で立ち上げ分ける
+end note
+group 1) if (manual, ANS off) = pure manual control
     agriot_main -> cmd_vel_tmp : sub
+    deactivate cmd_vel_tmp
+' 
     agriot_main -> cmd_vel : pub
 end
-group if (manual, ANS on)
-    agriot_main -> nextpoint : sub
+group 2, 3) if (manual, ANS on)
+    agriot_main -> target_static : sub
+    deactivate target_static 
+    agriot_main -> target_dynamic ** : ref.
     agriot_main -> cmd_vel : pub
     agriot_main -> marker_strand : sub
 end
@@ -142,10 +160,11 @@ agriot_stranddetecter -> imu : sub
 agriot_stranddetecter -> marker_strand : pub
 end
 
-group newrunner (controller)
-agriot_newrunner -> agriot_stranddetecter
-agriot_newrunner -> imu : sub
-agriot_newrunner -> cmd_vel : pub
+group strand averter (controller)
+agriot_strandaverter -> marker_strand : sub
+agriot_strandaverter -> imu : sub
+agriot_strandaverter -> cmd_vel : pub
+deactivate cmd_vel
 end
 
 == Monitoring ==
