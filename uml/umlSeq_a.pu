@@ -7,11 +7,17 @@ title Agriot　管制系／制御系　シーケンス図
 ' ------------------------------------------------------------
 ' ---------- define classifier
 ' ------------------------------------------------------------
-
+' ===== System boot lebel (ROS launch) =========================
+box Boot #white
+entity rosparam_mode_operate 
+participant roslaunch_robot as roslaunch_robot
+end box
 ' ===== Mission control system =========================
 ' ----- input
+box Operater #white
 actor operater as operater
 participant agriot_teleop_ds4 as agriot_teleop_ds4
+end box
 ' ----- director
 box Director
 participant agriot_manual as agriot_manual
@@ -88,6 +94,11 @@ end box
 ' ------------------------------------------------------------
 ' ---------- sequences
 ' ------------------------------------------------------------
+== System boot ==
+roslaunch_robot -> rosparam_mode_operate : select
+roslaunch_robot -> agriot_manual : boot system ANS / NoANS mode
+== Operate mode select ==
+agriot_teleop_ds4 -> agriot_manual : toggle ANS on/off
 == Mission control system ==
 group operator
 operater -> agriot_teleop_ds4 : operate
