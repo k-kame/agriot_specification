@@ -9,39 +9,40 @@ title Agriot　管制系／制御系　シーケンス図
 ' ------------------------------------------------------------
 ' ===== System boot lebel (ROS launch) =========================
 box Boot #white
-entity rosparam_mode_operate 
-participant roslaunch_robot as roslaunch_robot
+entity rosparam_mode_operate
+participant roslaunch_robot
 end box
 ' ===== Mission control system =========================
 ' ----- input
 box Operater #white
-actor operater as operater
-participant agriot_teleop_ds4 as agriot_teleop_ds4
+actor operater
+participant agriot_teleop_ds4
 end box
 ' ----- director
 box Director
-participant agriot_manual as agriot_manual
-participant agriot_navigation as agriot_navigation
+participant agriot_manual
+participant agriot_navigation
 end box
 ' ----- main planner
-box Planner #gold
-participant agriot_plan_main as agriot_plan_main 
+box Planner #cadetblue
+participant agriot_plan_main 
 end box
 ' ----- route database
-box Route DB #gold
-database DB_route_main as DB_route_main
-' database DB_route_sub1 as DB_route_sub1
+box Route DB #CadetBlue
+database DB_route_main
+' database DB_route_sub1
 ' 
-participant DBMS as DBMS
+participant DBMS
+entity target_nearby
 end box
 ' ----- messages from operater/navigater
-box Messages from ope/navi #White
-entity cmd_mode as cmd_mode
-entity target_static as target_static
-entity cmd_vel_tmp as cmd_vel_tmp
+box Messages from operater #White
+entity cmd_mode
+entity target_dynamic
+entity cmd_vel_tmp
 ' ----- published turtlebot3 data
-' entity cmd_vel as cmd_vel
-' entity imu as imu
+' entity cmd_vel
+' entity imu
 ' 
 ' original subscriber in turtlebot3_core
 ' boundary sub_motor_power_sub
@@ -64,30 +65,35 @@ end box
 
 ' ===== Robot control system =========================
 ' ----- autonomic nurvous system
-box Automnous nerve system (ANS) #pink
-participant agriot_stranddetecter as agriot_stranddetecter
-entity marker_strand as marker_strand
-participant agriot_strandaverter as agriot_strandaverter
-entity target_dynamic as target_dynamic
-' 
-participant agriot_main as agriot_main
+box ANS #pink
+participant agriot_stranddetecter
+entity marker_strand
+end box
+
+box ANS #pink
+participant agriot_strandaverter
+end box
+
+box SNS #hotpink
+participant agriot_main
 end box
 
 ' ----- messages from robot
-box Messages from robot #White
-entity cmd_vel as cmd_vel
-entity imu as imu
+box Messages from robot #white
+entity cmd_vel
+entity imu
 end box
 
-' ----- driver
-box Instinct of the robot #pink
-control turtlebot3_ino as turtlebot3_ino 
+' ----- farmware
+box  farmware #HotPink
+control turtlebot3_ino 
 end box
-' ----- Agriot monitoring system
-box Monitoring
-database logger as logger
-collections rqt as rqt
-collections rviz as rviz
+
+' ----- monitoring system
+box Monitoring #Yellow
+database logger
+collections rqt
+collections rviz
 end box
 ' ----------
 
@@ -97,82 +103,85 @@ end box
 == System boot ==
 roslaunch_robot -> rosparam_mode_operate : select
 roslaunch_robot -> agriot_manual : boot system ANS / NoANS mode
-== Operate mode select ==
-agriot_teleop_ds4 -> agriot_manual : toggle ANS on/off
-== Mission control system ==
+
+== Direction system ==
 group operator
 operater -> agriot_teleop_ds4 : operate
-agriot_teleop_ds4 -> agriot_manual : pub [axis/button]
-agriot_manual -> agriot_teleop_ds4 : sub [axis/button]
+agriot_teleop_ds4 <-> agriot_manual : pub/sub [axis/button]
 
-agriot_manual -> cmd_mode : pub conditions (manual/navigation, ANS on/off)
     note right of agriot_teleop_ds4
-        1) と 2, 3) は rosparam で立ち上げ分ける
+        1) と 2, 3) は rosparam で立ち上げ分ける（途中変更不可）
     end note
-    group 1) if (manual, ANS off) = puer manual control
+    group 1) manual control (ANS off)
+    agriot_manual -> cmd_mode : pub cmd_mode = manual control
     agriot_manual -> cmd_vel_tmp : pub
     activate cmd_vel_tmp
     end
     note right of agriot_teleop_ds4
-        2) と 3) は操作で動的に切り替える
+        2) と 3) はコントローラーで動的に切り替える
     end note
-    group #lightgreen 2) if (manual, ANS on)
-    agriot_manual -> target_static : pub
-    activate target_static #lightgreen
+
+    agriot_manual <-> agriot_navigation : transition
+
+    group #lightgreen 2) manual guidance (ANS on)
+    agriot_manual -> cmd_mode : pub cmd_mode = manual guidance
+    agriot_manual -> target_dynamic : pub
+    activate target_dynamic #lightgreen
     end
-    group #lightblue 3) if (navigation, ANS on) 
-    agriot_manual -> agriot_navigation : call
+    group #lightblue 3) navigation (ANS on)
+    agriot_navigation -> cmd_mode : pub cmd_mode = navigation
     agriot_navigation -> agriot_plan_main : call
     end
 end
 
 == DB management system ==
-group #gold generate new main route
-agriot_plan_main -> DBMS : generate new route
-DBMS -> DB_route_main : insert new route
+group #SkyBlue generate main route
+agriot_plan_main -> DBMS : generate route
+DBMS -> DB_route_main : insert route
 end
 
-group #Gold next point control
+group #skyblue manage next target
 DBMS -> DB_route_main : select
-DBMS -> target_static : pub
+DBMS -> target_nearby : pub
 end
 
-== Robot control system ==
-
+== Somatic nerve system (SNS) ==
 group instinctive act
 turtlebot3_ino -> cmd_vel : sub
 activate cmd_vel #lightgreen
 turtlebot3_ino -> imu : pub
 end
 
-group transfer control (manual/navigation, ANS on/off)
-agriot_main -> cmd_mode : check conditions for (manual/nav., ANS off)
-note right of cmd_mode
-    1) と 2, 3) は rosparam で立ち上げ分ける
-end note
-group 1) if (manual, ANS off) = pure manual control
+group transfer control
+agriot_main -> cmd_mode : check operation mode 1) manual control, 2) manual guidance, 3) navigation
+group 1) manual control
     agriot_main -> cmd_vel_tmp : sub
     deactivate cmd_vel_tmp
 ' 
     agriot_main -> cmd_vel : pub
 end
-group 2, 3) if (manual, ANS on)
-    agriot_main -> target_static : sub
-    deactivate target_static 
-    agriot_main -> target_dynamic ** : ref.
+group #lightgreen 2) manual guidance/navigation
+    agriot_main -> target_dynamic : sub
+    deactivate target_dynamic 
     agriot_main -> cmd_vel : pub
-    agriot_main -> marker_strand : sub
+end
+group #lightblue 3) navigation
+    agriot_main -> target_nearby : sub
+    agriot_main -> target_dynamic : sub
+    deactivate target_dynamic 
+    agriot_main -> cmd_vel : pub
 end
 end
 
-== Autonomouse nerve system ==
-group strand detecter (observer)
+== Autonomic nerve system (ANS) ==
+group #pink strand detecter (observer)
 agriot_stranddetecter -> imu : sub
 agriot_stranddetecter -> marker_strand : pub
 end
 
-group strand averter (controller)
+group #pink strand averter (controller)
 agriot_strandaverter -> marker_strand : sub
+agriot_strandaverter -> target_dynamic : sub
 agriot_strandaverter -> imu : sub
 agriot_strandaverter -> cmd_vel : pub
 deactivate cmd_vel
