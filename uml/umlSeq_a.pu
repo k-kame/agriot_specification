@@ -8,20 +8,23 @@ title Agriot　管制系／制御系　シーケンス図
 ' ---------- define classifier
 ' ------------------------------------------------------------
 ' ===== System boot lebel (ROS launch) =========================
-box Boot #white
-entity rosparam_mode_operate
-participant roslaunch_robot
+box Boot (roslaunch) #white
+participant agriot_control
+participant agriot_monitor_a
+participant agriot_monitor_b
+participant agriot_robot
 end box
 ' ===== Mission control system =========================
 ' ----- input
 box Operater #white
 actor operater
-participant agriot_teleop_ds4
+participant joy_node
 end box
 ' ----- director
 box Director
+' participant agriot_teleop_ds4
 participant agriot_manual
-participant agriot_navigation
+participant agriot_guidance
 end box
 ' ----- main planner
 box Planner #cadetblue
@@ -30,13 +33,14 @@ end box
 ' ----- route database
 box Route DB #CadetBlue
 database DB_route_main
-' database DB_route_sub1
+database DB_route_achieved
 ' 
 participant DBMS
-entity target_nearby
+' entity target_nearby
 end box
 ' ----- messages from operater/navigater
 box Messages from operater #White
+entity joy
 entity cmd_mode
 entity target_dynamic
 entity cmd_vel_tmp
@@ -74,7 +78,7 @@ box ANS #pink
 participant agriot_strandaverter
 end box
 
-box SNS #hotpink
+box Main #hotpink
 participant agriot_main
 end box
 
@@ -82,6 +86,8 @@ end box
 box Messages from robot #white
 entity cmd_vel
 entity imu
+entity direction
+entity gps
 end box
 
 ' ----- farmware
@@ -89,11 +95,11 @@ box  farmware #HotPink
 control turtlebot3_ino 
 end box
 
-' ----- monitoring system
-box Monitoring #Yellow
-database logger
-collections rqt
+' ----- monitor system B
+box monitor system B #Yellow
 collections rviz
+collections rqt
+collections gazebo
 end box
 ' ----------
 
@@ -101,76 +107,88 @@ end box
 ' ---------- sequences
 ' ------------------------------------------------------------
 == System boot ==
-roslaunch_robot -> rosparam_mode_operate : select
-roslaunch_robot -> agriot_manual : boot system ANS / NoANS mode
+' agriot_control <- rosparam_cmd_mode : select
+agriot_control -> joy_node : boot
+agriot_control -> agriot_manual : boot manual/guidance mode
+agriot_control -> agriot_monitor_a : boot
+' 
+agriot_monitor_a -> DBMS : boot monitor system A (root and achievement management system)
+' 
+agriot_monitor_b -> rviz : boot monitor system B
+' 
+agriot_robot -> agriot_main : boot main and ANS
 
 == Direction system ==
 group operator
-operater -> agriot_teleop_ds4 : operate
-agriot_teleop_ds4 <-> agriot_manual : pub/sub [axis/button]
+operater -> joy_node : operate
+joy_node -> joy : pub
+end
 
-    note right of agriot_teleop_ds4
-        1) と 2, 3) は rosparam で立ち上げ分ける（途中変更不可）
-    end note
-    group 1) manual control (ANS off)
-    agriot_manual -> cmd_mode : pub cmd_mode = manual control
-    agriot_manual -> cmd_vel_tmp : pub
-    activate cmd_vel_tmp
-    end
-    note right of agriot_teleop_ds4
-        2) と 3) はコントローラーで動的に切り替える
-    end note
+note right of joy_node
+1) and 2, 3) are selected in agriot_control.launch（system reboot is required）
+end note
 
-    agriot_manual <-> agriot_navigation : transition
+group 1) manual control mode (ANS off)
+agriot_manual <- joy : sub
+agriot_manual -> cmd_vel_tmp : pub
+activate cmd_vel_tmp
+end
 
-    group #lightgreen 2) manual guidance (ANS on)
-    agriot_manual -> cmd_mode : pub cmd_mode = manual guidance
-    agriot_manual -> target_dynamic : pub
-    activate target_dynamic #lightgreen
-    end
-    group #lightblue 3) navigation (ANS on)
-    agriot_navigation -> cmd_mode : pub cmd_mode = navigation
-    agriot_navigation -> agriot_plan_main : call
-    end
+note right of joy_node
+2) and 3) are changed by controller dinamically
+end note
+
+group #pink toggle guidance/navigation mode 
+agriot_guidance <- joy : sub [cmd_mode from joy]
+agriot_guidance -> cmd_mode : pub
+end
+
+group #lightgreen if 2) guidance mode (ANS on)
+agriot_guidance <- cmd_mode : sub
+agriot_guidance <- joy : sub
+agriot_guidance -> target_dynamic : pub
+activate target_dynamic #lightgreen
+end
+
+group #lightblue if 3) navigation mode (ANS on)
+agriot_guidance <- cmd_mode : sub
+agriot_guidance -> agriot_plan_main : call
 end
 
 == DB management system ==
-group #SkyBlue generate main route
+group #SkyBlue generate route
 agriot_plan_main -> DBMS : generate route
 DBMS -> DB_route_main : insert route
 end
 
-group #skyblue manage next target
-DBMS -> DB_route_main : select
-DBMS -> target_nearby : pub
+group #skyblue direct next target
+DBMS <- DB_route_main : select
+DBMS -> target_dynamic : pub
 end
 
-== Somatic nerve system (SNS) ==
-group instinctive act
-turtlebot3_ino -> cmd_vel : sub
-activate cmd_vel #lightgreen
-turtlebot3_ino -> imu : pub
-end
+== Main behaviors ==
+agriot_main -> cmd_mode : sub : check operation mode 1) manual control, 2) guidance, 3) navigation
 
-group transfer control
-agriot_main -> cmd_mode : check operation mode 1) manual control, 2) manual guidance, 3) navigation
-group 1) manual control
-    agriot_main -> cmd_vel_tmp : sub
+group if 1) manual control mode
+    agriot_main <- cmd_vel_tmp : sub
     deactivate cmd_vel_tmp
 ' 
     agriot_main -> cmd_vel : pub
+    activate cmd_vel
 end
-group #lightgreen 2) manual guidance/navigation
-    agriot_main -> target_dynamic : sub
-    deactivate target_dynamic 
+
+group #lightgreen if 2) guidance mode
+    agriot_main <- target_dynamic : sub
     agriot_main -> cmd_vel : pub
 end
-group #lightblue 3) navigation
-    agriot_main -> target_nearby : sub
-    agriot_main -> target_dynamic : sub
-    deactivate target_dynamic 
+
+group #lightblue if 3) navigation mode
+    agriot_main <- target_dynamic : sub
+    deactivate target_dynamic
+    agriot_main <- imu : sub
+    agriot_main <- direction : sub 
+    agriot_main <- gps : sub
     agriot_main -> cmd_vel : pub
-end
 end
 
 == Autonomic nerve system (ANS) ==
@@ -180,16 +198,21 @@ agriot_stranddetecter -> marker_strand : pub
 end
 
 group #pink strand averter (controller)
-agriot_strandaverter -> marker_strand : sub
-agriot_strandaverter -> target_dynamic : sub
-agriot_strandaverter -> imu : sub
+agriot_strandaverter <- marker_strand : sub
+agriot_strandaverter <- target_dynamic : sub
+agriot_strandaverter <- imu : sub
 agriot_strandaverter -> cmd_vel : pub
-deactivate cmd_vel
 end
 
-== Monitoring ==
-group #Yellow monitoring
-    turtlebot3_ino -> logger
+== Instinctive act (farmware) ==
+turtlebot3_ino <- cmd_vel : sub
+deactivate cmd_vel #lightgreen
+turtlebot3_ino -> imu : pub
+turtlebot3_ino -> direction : pub
+turtlebot3_ino -> gps : pub
+
+== monitor ==
+group #Yellow monitor
     turtlebot3_ino -> rqt
     turtlebot3_ino -> rviz
 end
