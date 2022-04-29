@@ -22,7 +22,6 @@ participant joy_node
 end box
 ' ----- director
 box Director
-' participant agriot_teleop_ds4
 participant agriot_manual
 participant agriot_guidance
 end box
@@ -36,14 +35,13 @@ database DB_route_main
 database DB_route_achieved
 ' 
 participant DBMS
-' entity target_nearby
 end box
 ' ----- messages from operater/navigater
 box Messages from operater #White
 entity joy
 entity cmd_mode
 entity target_dynamic
-entity cmd_vel_tmp
+' entity cmd_vel_tmp
 ' ----- published turtlebot3 data
 ' entity cmd_vel
 ' entity imu
@@ -82,8 +80,8 @@ box Main #hotpink
 participant agriot_main
 end box
 
-' ----- messages from robot
-box Messages from robot #white
+' ----- messages from/to robot
+box Messages from/to robot #white
 entity cmd_vel
 entity imu
 entity direction
@@ -107,7 +105,6 @@ end box
 ' ---------- sequences
 ' ------------------------------------------------------------
 == System boot ==
-' agriot_control <- rosparam_cmd_mode : select
 agriot_control -> joy_node : boot
 agriot_control -> agriot_manual : boot manual/guidance mode
 agriot_control -> agriot_monitor_a : boot
@@ -130,8 +127,8 @@ end note
 
 group 1) manual control mode (ANS off)
 agriot_manual <- joy : sub
-agriot_manual -> cmd_vel_tmp : pub
-activate cmd_vel_tmp
+agriot_manual -> cmd_vel : pub
+activate cmd_vel
 end
 
 note right of joy_node
@@ -169,13 +166,10 @@ end
 == Main behaviors ==
 agriot_main -> cmd_mode : sub : check operation mode 1) manual control, 2) guidance, 3) navigation
 
-group if 1) manual control mode
-    agriot_main <- cmd_vel_tmp : sub
-    deactivate cmd_vel_tmp
-' 
-    agriot_main -> cmd_vel : pub
-    activate cmd_vel
-end
+' group if 1) manual control mode
+'     agriot_main <- cmd_vel_tmp : sub 
+'     agriot_main -> cmd_vel : pub
+' end
 
 group #lightgreen if 2) guidance mode
     agriot_main <- target_dynamic : sub
