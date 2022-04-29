@@ -12,6 +12,7 @@ box Boot (roslaunch) #white
 participant agriot_control
 participant agriot_monitor_a
 participant agriot_monitor_b
+participant agriot_ans
 participant agriot_robot
 end box
 ' ===== Mission control system =========================
@@ -105,15 +106,31 @@ end box
 ' ---------- sequences
 ' ------------------------------------------------------------
 == System boot ==
-agriot_control -> joy_node : boot
-agriot_control -> agriot_manual : boot manual/guidance mode
-agriot_control -> agriot_monitor_a : boot
-' 
-agriot_monitor_a -> DBMS : boot monitor system A (root and achievement management system)
+
+note right of agriot_control
+at note pc in all cases
+end note
+agriot_control -> joy_node : boot joy and manual/guidance mode
+joy_node -> agriot_manual
+agriot_manual -> agriot_guidance
+
+note right of agriot_control
+at note pc when root/achievement map is needed 
+end note
+agriot_monitor_a -> agriot_plan_main : boot monitor system A (root and achievement management system)
+agriot_plan_main -> DBMS
 ' 
 agriot_monitor_b -> rviz : boot monitor system B
-' 
-agriot_robot -> agriot_main : boot main and ANS
+
+note right of agriot_control
+at note pc / robot when ANS is needed
+end note
+agriot_ans -> agriot_stranddetecter : boot ANS
+
+note right of agriot_control
+at robot in all cases
+end note
+agriot_robot -> agriot_main : boot main and farmware
 
 == Direction system ==
 group operator
@@ -167,7 +184,7 @@ end
 agriot_main -> cmd_mode : sub : check operation mode 1) manual control, 2) guidance, 3) navigation
 
 ' group if 1) manual control mode
-'     agriot_main <- cmd_vel_tmp : sub 
+'     ' agriot_main <- cmd_vel_tmp : sub 
 '     agriot_main -> cmd_vel : pub
 ' end
 
