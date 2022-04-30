@@ -41,8 +41,8 @@ end box
 box Messages from operater #White
 entity joy
 entity cmd_mode
-entity target_dynamic
-' entity cmd_vel_tmp
+' entity target_dynamic
+entity cmd_vel_target
 ' ----- published turtlebot3 data
 ' entity cmd_vel
 ' entity imu
@@ -144,8 +144,8 @@ end note
 
 group 1) manual control mode (ANS off)
 agriot_manual <- joy : sub
-agriot_manual -> cmd_vel : pub
-activate cmd_vel
+agriot_manual -> cmd_vel_target : pub
+activate cmd_vel_target
 end
 
 note right of joy_node
@@ -160,8 +160,7 @@ end
 group #lightgreen if 2) guidance mode (ANS on)
 agriot_guidance <- cmd_mode : sub
 agriot_guidance <- joy : sub
-agriot_guidance -> target_dynamic : pub
-activate target_dynamic #lightgreen
+agriot_guidance -> cmd_vel_target : pub
 end
 
 group #lightblue if 3) navigation mode (ANS on)
@@ -177,24 +176,25 @@ end
 
 group #skyblue direct next target
 DBMS <- DB_route_main : select
-DBMS -> target_dynamic : pub
+DBMS -> cmd_vel_target : pub
 end
 
 == Main behaviors ==
 agriot_main -> cmd_mode : sub : check operation mode 1) manual control, 2) guidance, 3) navigation
 
-' group if 1) manual control mode
-'     ' agriot_main <- cmd_vel_tmp : sub 
-'     agriot_main -> cmd_vel : pub
-' end
+group if 1) manual control mode
+    agriot_main <- cmd_vel_target : sub 
+    agriot_main -> cmd_vel : pub
+    activate cmd_vel
+end
 
 group #lightgreen if 2) guidance mode
-    agriot_main <- target_dynamic : sub
+    agriot_main <- cmd_vel_target : sub
     agriot_main -> cmd_vel : pub
 end
 
 group #lightblue if 3) navigation mode
-    agriot_main <- target_dynamic : sub
+    agriot_main <- cmd_vel_target : sub
     deactivate target_dynamic
     agriot_main <- imu : sub
     agriot_main <- direction : sub 
@@ -210,7 +210,8 @@ end
 
 group #pink strand averter (controller)
 agriot_strandaverter <- marker_strand : sub
-agriot_strandaverter <- target_dynamic : sub
+agriot_strandaverter <- cmd_vel_target : sub
+deactivate cmd_vel_target
 agriot_strandaverter <- imu : sub
 agriot_strandaverter -> cmd_vel : pub
 end
