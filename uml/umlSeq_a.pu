@@ -20,11 +20,12 @@ end box
 box Operater #white
 actor operater
 participant joy_node
+entity joy
 end box
 ' ----- director
 box Director
 participant agriot_manual
-participant agriot_guidance
+' participant agriot_guidance
 end box
 ' ----- main planner
 box Planner #cadetblue
@@ -37,12 +38,12 @@ database DB_route_achieved
 ' 
 participant DBMS
 end box
-' ----- messages from operater/navigater
-box Messages from operater #White
-entity joy
+' ----- messages to agriot_main
+box Messages to agriot_main #White
+' entity joy
 entity cmd_mode
-entity target_dynamic
-' entity cmd_vel_tmp
+' entity target_dynamic
+entity cmd_vel_target
 ' ----- published turtlebot3 data
 ' entity cmd_vel
 ' entity imu
@@ -81,8 +82,8 @@ box Main #hotpink
 participant agriot_main
 end box
 
-' ----- messages from/to robot
-box Messages from/to robot #white
+' ----- messages from/to farmware
+box Messages from/to farmware #white
 entity cmd_vel
 entity imu
 entity direction
@@ -112,7 +113,7 @@ at note pc in all cases
 end note
 agriot_control -> joy_node : boot joy and manual/guidance mode
 joy_node -> agriot_manual
-agriot_manual -> agriot_guidance
+' agriot_manual -> agriot_guidance
 
 note right of agriot_control
 at note pc when root/achievement map is needed 
@@ -138,35 +139,43 @@ operater -> joy_node : operate
 joy_node -> joy : pub
 end
 
+group #pink common routines
+note right of joy
+detect cmd_mode key input
+end note
+agriot_manual <- joy : sub [cmd_mode]
+agriot_manual -> cmd_mode : pub
+end 
+
+' note right of joy_node
+' 1) and 2, 3) are selected in agriot_control.launch（system reboot is required）
+' end note
+' ' 
+' group 1) manual control mode (ANS off)
+' agriot_manual <- joy : sub
+' agriot_manual -> cmd_vel_target : pub
+' activate cmd_vel_target
+' end
+
 note right of joy_node
-1) and 2, 3) are selected in agriot_control.launch（system reboot is required）
+guidance and navigation mode are changed by controller dinamically
 end note
 
-group 1) manual control mode (ANS off)
+group #lightgreen if guidance mode (ANS on)
+' agriot_guidance <- cmd_mode : sub
+' agriot_guidance <- joy : sub
+' agriot_guidance -> cmd_vel_target : pub
+agriot_manual <- cmd_mode : sub
 agriot_manual <- joy : sub
-agriot_manual -> cmd_vel : pub
-activate cmd_vel
+agriot_manual -> cmd_vel_target : pub
+activate cmd_vel_target
 end
 
-note right of joy_node
-2) and 3) are changed by controller dinamically
-end note
-
-group #pink toggle guidance/navigation mode 
-agriot_guidance <- joy : sub [cmd_mode from joy]
-agriot_guidance -> cmd_mode : pub
-end
-
-group #lightgreen if 2) guidance mode (ANS on)
-agriot_guidance <- cmd_mode : sub
-agriot_guidance <- joy : sub
-agriot_guidance -> target_dynamic : pub
-activate target_dynamic #lightgreen
-end
-
-group #lightblue if 3) navigation mode (ANS on)
-agriot_guidance <- cmd_mode : sub
-agriot_guidance -> agriot_plan_main : call
+group #lightblue if navigation mode (ANS on)
+' agriot_guidance <- cmd_mode : sub
+' agriot_guidance -> agriot_plan_main : call
+agriot_manual <- cmd_mode : sub
+agriot_manual -> agriot_plan_main : call
 end
 
 == DB management system ==
@@ -177,24 +186,29 @@ end
 
 group #skyblue direct next target
 DBMS <- DB_route_main : select
-DBMS -> target_dynamic : pub
+DBMS -> cmd_vel_target : pub
 end
 
 == Main behaviors ==
-agriot_main -> cmd_mode : sub : check operation mode 1) manual control, 2) guidance, 3) navigation
 
-' group if 1) manual control mode
-'     ' agriot_main <- cmd_vel_tmp : sub 
-'     agriot_main -> cmd_vel : pub
-' end
-
-group #lightgreen if 2) guidance mode
-    agriot_main <- target_dynamic : sub
-    agriot_main -> cmd_vel : pub
+group #pink 
+agriot_main -> cmd_mode : sub : check operation mode guidance/navigation
 end
 
-group #lightblue if 3) navigation mode
-    agriot_main <- target_dynamic : sub
+' group if 1) manual control mode
+'     agriot_main <- cmd_vel_target : sub 
+'     agriot_main -> cmd_vel : pub
+'     activate cmd_vel
+' end
+
+group #lightgreen if guidance mode
+    agriot_main <- cmd_vel_target : sub
+    agriot_main -> cmd_vel : pub
+    activate cmd_vel
+end
+
+group #lightblue if navigation mode
+    agriot_main <- cmd_vel_target : sub
     deactivate target_dynamic
     agriot_main <- imu : sub
     agriot_main <- direction : sub 
@@ -210,7 +224,8 @@ end
 
 group #pink strand averter (controller)
 agriot_strandaverter <- marker_strand : sub
-agriot_strandaverter <- target_dynamic : sub
+agriot_strandaverter <- cmd_vel_target : sub
+deactivate cmd_vel_target
 agriot_strandaverter <- imu : sub
 agriot_strandaverter -> cmd_vel : pub
 end
