@@ -22,15 +22,15 @@ box Operater #white
 actor operater
 participant joy_node
 entity joy
-participant joy_ds4_cmdvel_normalized
-entity cmd_mode
-entity cmd_vel_target
+' participant joy_ds4_cmdvel_normalized
 end box
 
 ' ===== Robot control system =========================
 ' ----- autonomic nurvous system
 box Main #hotpink
 participant agriot_main
+entity cmd_mode
+entity cmd_vel_target
 end box
 
 box SLAM #lightgreen
@@ -74,8 +74,8 @@ end box
 note right of turtlebot3_pc_bringup
 Control software
 end note
-turtlebot3_pc_bringup -> joy_ds4_cmdvel_normalized
-joy_ds4_cmdvel_normalized -> joy_node
+turtlebot3_pc_bringup -> agriot_main
+agriot_main -> joy_node
 turtlebot3_pc_bringup -> turtlebot3_navigation
 
 note right of turtlebot3_pc_bringup
@@ -99,9 +99,9 @@ turtlebot3_bringup -> turtlebot3_core
 group operator
 operater -> joy_node : operate
 joy_node -> joy : pub
-joy_ds4_cmdvel_normalized <- joy : sub
-joy_ds4_cmdvel_normalized -> cmd_mode : pub
-joy_ds4_cmdvel_normalized -> cmd_vel_target : pub
+agriot_main <- joy : sub
+agriot_main -> cmd_mode : pub
+agriot_main -> cmd_vel_target : pub
 activate cmd_vel_target
 end
 
