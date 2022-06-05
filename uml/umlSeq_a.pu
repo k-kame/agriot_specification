@@ -8,11 +8,11 @@ title Agriot　管制系／制御系　シーケンス図
 ' ---------- define classifier
 ' ------------------------------------------------------------
 ' ===== System boot lebel (ROS launch) =========================
-box bringup pc #white
+box bringup pc #DarkCyan
 participant turtlebot3_pc_bringup
 end box
 
-box bringup robot #white
+box bringup robot #darkcyan
 participant turtlebot3_bringup
 end box
 
@@ -22,15 +22,14 @@ box Operater #white
 actor operater
 participant joy_node
 entity joy
-participant joy_ds4_cmdvel_normalized
-entity cmd_mode
-entity cmd_vel_target
 end box
 
 ' ===== Robot control system =========================
 ' ----- autonomic nurvous system
-box Main #hotpink
-participant agriot_main
+box Integrate #hotpink
+participant agriot_integrate
+entity cmd_mode
+entity cmd_vel_target
 end box
 
 box SLAM #lightgreen
@@ -54,8 +53,13 @@ entity direction
 entity gps
 end box
 
+' ----- embedded main
+box  embedded main #Orange
+participant dummy
+end box
+
 ' ----- farmware
-box  farmware #HotPink
+box  farmware #Orange
 participant turtlebot3_core
 end box
 
@@ -71,12 +75,12 @@ end box
 ' ------------------------------------------------------------
 == System boot ==
 
-note right of turtlebot3_pc_bringup
-Control software
-end note
-turtlebot3_pc_bringup -> joy_ds4_cmdvel_normalized
-joy_ds4_cmdvel_normalized -> joy_node
-turtlebot3_pc_bringup -> turtlebot3_navigation
+' note right of turtlebot3_pc_bringup
+' Control software
+' end note
+' ' turtlebot3_pc_bringup -> agriot_integrate
+' agriot_integrate -> joy_node
+' turtlebot3_pc_bringup -> turtlebot3_navigation
 
 note right of turtlebot3_pc_bringup
 Monitoring software
@@ -88,27 +92,30 @@ turtlebot3_pc_bringup -> gazebo
 note right of turtlebot3_pc_bringup
 at pc (control software)
 end note
-turtlebot3_pc_bringup -> agriot_main
+turtlebot3_pc_bringup -> agriot_integrate
+agriot_integrate -> joy_node
+turtlebot3_pc_bringup -> turtlebot3_navigation
 
 note right of turtlebot3_bringup
 at robot (control software)
 end note
+turtlebot3_bringup -> dummy
 turtlebot3_bringup -> turtlebot3_core
 
 == Main behavior ==
 group operator
 operater -> joy_node : operate
 joy_node -> joy : pub
-joy_ds4_cmdvel_normalized <- joy : sub
-joy_ds4_cmdvel_normalized -> cmd_mode : pub
-joy_ds4_cmdvel_normalized -> cmd_vel_target : pub
+agriot_integrate <- joy : sub
+agriot_integrate -> cmd_mode : pub
+agriot_integrate -> cmd_vel_target : pub
 activate cmd_vel_target
 end
 
 group #hotpink manual control / SLAM
-agriot_main <- cmd_mode : sub [cmd_mode]
-agriot_main <- cmd_vel_target : sub
-agriot_main -> cmd_vel : pub
+agriot_integrate <- cmd_mode : sub [cmd_mode]
+agriot_integrate <- cmd_vel_target : sub
+agriot_integrate -> cmd_vel : pub
 activate cmd_vel
 end 
 
