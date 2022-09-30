@@ -32,11 +32,11 @@ entity cmd_mode
 entity cmd_vel_target
 end box
 
-box SLAM #lightgreen
+box ROS Navigation Stack #lightgreen
 participant turtlebot3_slam
-end box
+' end box
 
-box Navigation #lightblue
+' box Navigation #lightblue
 participant turtlebot3_navigation
 end box
 
