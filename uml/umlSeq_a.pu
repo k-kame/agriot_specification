@@ -82,12 +82,6 @@ end box
 ' agriot_integrate -> joy_node
 ' turtlebot3_pc_bringup -> turtlebot3_navigation
 
-note right of turtlebot3_pc_bringup
-Monitoring software
-end note
-turtlebot3_pc_bringup -> turtlebot3_slam
-turtlebot3_pc_bringup -> rviz
-' turtlebot3_pc_bringup -> gazebo
 
 note right of turtlebot3_pc_bringup
 at pc (control software)
@@ -112,14 +106,14 @@ agriot_integrate -> cmd_vel_target : pub
 activate cmd_vel_target
 end
 
-group #hotpink manual control / SLAM
+group #hotpink manual control mode
 agriot_integrate <- cmd_mode : sub [cmd_mode]
 agriot_integrate <- cmd_vel_target : sub
 agriot_integrate -> cmd_vel : pub
 activate cmd_vel
 end 
 
-group #lightblue navigation mode / SLAM
+group #lightgreen navigation mode
 turtlebot3_navigation <- cmd_mode : sub [cmd_mode]
 turtlebot3_navigation <- imu : sub
 turtlebot3_navigation <- direction : sub 
@@ -131,6 +125,8 @@ end
 
 == Autonomic nerve system (ANS) ==
 group #pink strand detecter (observer)
+
+agriot_stranddetecter <- cmd_mode : sub [cmd_mode]
 agriot_stranddetecter <- imu : sub
 agriot_stranddetecter -> marker_strand : pub
 agriot_stranddetecter <- cmd_vel_target : sub
@@ -145,7 +141,14 @@ turtlebot3_core -> imu : pub
 turtlebot3_core -> direction : pub
 turtlebot3_core -> gps : pub
 
-== monitor ==
+== monitoring ==
+
+note right of turtlebot3_pc_bringup
+Monitoring software
+end note
+' turtlebot3_pc_bringup -> turtlebot3_slam
+turtlebot3_pc_bringup -> rviz
+' turtlebot3_pc_bringup -> gazebo
 
 ====
 
