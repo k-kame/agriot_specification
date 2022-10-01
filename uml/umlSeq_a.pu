@@ -9,11 +9,11 @@ title Agriot　管制系／制御系　シーケンス図
 ' ------------------------------------------------------------
 ' ===== System boot lebel (ROS launch) =========================
 box bringup pc #DarkCyan
-participant turtlebot3_pc_bringup
+participant agriot_pc_bringup
 end box
 
 box bringup robot #darkcyan
-participant turtlebot3_bringup
+participant agriot_bringup
 end box
 
 ' ===== Mission control system =========================
@@ -46,20 +46,25 @@ entity marker_strand
 end box
 
 ' ----- messages from/to farmware
-box Messages to/from farmware #white
+
+box Messages to farmware #white
 entity cmd_vel
+end box
+
+
+box Messages from farmware #white
 entity imu
 entity direction
 entity gps
 end box
 
-' ----- embedded main
-box  embedded main #Orange
-participant dummy
+' ----- Embedded main
+box  Embedded main #Orange
+participant agriot_embedded_main
 end box
 
-' ----- farmware
-box  farmware #Orange
+' ----- Farmware
+box  Farmware #Orange
 participant turtlebot3_core
 end box
 
@@ -75,26 +80,32 @@ end box
 ' ------------------------------------------------------------
 == System boot ==
 
-' note right of turtlebot3_pc_bringup
+' note right of agriot_pc_bringup
 ' Control software
 ' end note
-' ' turtlebot3_pc_bringup -> agriot_integrate
+' ' agriot_pc_bringup -> agriot_integrate
 ' agriot_integrate -> joy_node
-' turtlebot3_pc_bringup -> turtlebot3_navigation
+' agriot_pc_bringup -> turtlebot3_navigation
 
-
-note right of turtlebot3_pc_bringup
-at pc (control software)
+note right of agriot_pc_bringup
+Monitoring software
 end note
-turtlebot3_pc_bringup -> agriot_integrate
+' agriot_pc_bringup -> turtlebot3_slam
+agriot_pc_bringup -> rviz
+' agriot_pc_bringup -> gazebo
+
+note right of agriot_pc_bringup
+Control software (PC)
+end note
+agriot_pc_bringup -> agriot_integrate
 agriot_integrate -> joy_node
-turtlebot3_pc_bringup -> turtlebot3_navigation
+agriot_pc_bringup -> turtlebot3_navigation
 
-note right of turtlebot3_bringup
-at robot (control software)
+note right of agriot_bringup
+Control software (ROBOT)
 end note
-turtlebot3_bringup -> dummy
-turtlebot3_bringup -> turtlebot3_core
+agriot_bringup -> agriot_embedded_main
+agriot_bringup -> turtlebot3_core
 
 == Main behavior ==
 group operator
@@ -135,6 +146,7 @@ agriot_stranddetecter -> cmd_vel : pub
 end
 
 == Instinctive act (farmware) ==
+agriot_embedded_main <- cmd_vel : sub
 turtlebot3_core <- cmd_vel : sub
 deactivate cmd_vel #lightgreen
 turtlebot3_core -> imu : pub
@@ -142,13 +154,6 @@ turtlebot3_core -> direction : pub
 turtlebot3_core -> gps : pub
 
 == monitoring ==
-
-note right of turtlebot3_pc_bringup
-Monitoring software
-end note
-' turtlebot3_pc_bringup -> turtlebot3_slam
-turtlebot3_pc_bringup -> rviz
-' turtlebot3_pc_bringup -> gazebo
 
 ====
 
