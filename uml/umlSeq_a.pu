@@ -18,7 +18,7 @@ end box
 
 ' ===== Mission control system =========================
 ' ----- input
-box Operater #white
+box Operater #LightGray
 actor operater
 participant joy_node
 entity joy
@@ -26,17 +26,18 @@ end box
 
 ' ===== Robot control system =========================
 ' ----- autonomic nurvous system
-box Integrate #hotpink
-participant agriot_integrate
+box Integrate #LightGray
+participant joy_integrate
 entity cmd_mode
-entity cmd_vel_target
+entity cmd_vel_ratio
 end box
 
-box ROS Navigation Stack #lightgreen
-participant turtlebot3_slam
-' end box
+box Manual control #hotpink
+participant agriot_integrate
+end box
 
-' box Navigation #lightblue
+box ROS Navigation Stack #Orange
+' participant turtlebot3_slam
 participant turtlebot3_navigation
 end box
 
@@ -59,12 +60,12 @@ entity gps
 end box
 
 ' ----- Embedded main
-box  Embedded main #Orange
+box  Embedded main #LightGreen
 participant agriot_embedded_main
 end box
 
 ' ----- Farmware
-box  Farmware #Orange
+box  Farmware #LightGreen
 participant turtlebot3_core
 end box
 
@@ -83,12 +84,12 @@ end box
 ' note right of agriot_pc_bringup
 ' Control software
 ' end note
-' ' agriot_pc_bringup -> agriot_integrate
-' agriot_integrate -> joy_node
+' ' agriot_pc_bringup -> joy_integrate
+' joy_integrate -> joy_node
 ' agriot_pc_bringup -> turtlebot3_navigation
 
 note right of agriot_pc_bringup
-Monitoring software
+Monitoring software (PC)
 end note
 ' agriot_pc_bringup -> turtlebot3_slam
 agriot_pc_bringup -> rviz
@@ -97,8 +98,8 @@ agriot_pc_bringup -> rviz
 note right of agriot_pc_bringup
 Control software (PC)
 end note
-agriot_pc_bringup -> agriot_integrate
-agriot_integrate -> joy_node
+agriot_pc_bringup -> joy_integrate
+joy_integrate -> joy_node
 agriot_pc_bringup -> turtlebot3_navigation
 
 note right of agriot_bringup
@@ -108,23 +109,23 @@ agriot_bringup -> agriot_embedded_main
 agriot_bringup -> turtlebot3_core
 
 == Main behavior ==
-group operator
+group operater
 operater -> joy_node : operate
 joy_node -> joy : pub
-agriot_integrate <- joy : sub
-agriot_integrate -> cmd_mode : pub
-agriot_integrate -> cmd_vel_target : pub
-activate cmd_vel_target
+joy_integrate <- joy : sub
+joy_integrate -> cmd_mode : pub
+joy_integrate -> cmd_vel_ratio : pub
+activate cmd_vel_ratio
 end
 
 group #hotpink manual control mode
 agriot_integrate <- cmd_mode : sub [cmd_mode]
-agriot_integrate <- cmd_vel_target : sub
+agriot_integrate <- cmd_vel_ratio : sub
 agriot_integrate -> cmd_vel : pub
 activate cmd_vel
 end 
 
-group #lightgreen navigation mode
+group #Orange navigation mode
 turtlebot3_navigation <- cmd_mode : sub [cmd_mode]
 turtlebot3_navigation <- imu : sub
 turtlebot3_navigation <- direction : sub 
@@ -140,8 +141,8 @@ group #pink strand detecter (observer)
 agriot_stranddetecter <- cmd_mode : sub [cmd_mode]
 agriot_stranddetecter <- imu : sub
 agriot_stranddetecter -> marker_strand : pub
-agriot_stranddetecter <- cmd_vel_target : sub
-deactivate cmd_vel_target
+agriot_stranddetecter <- cmd_vel_ratio : sub
+deactivate cmd_vel_ratio
 agriot_stranddetecter -> cmd_vel : pub
 end
 
