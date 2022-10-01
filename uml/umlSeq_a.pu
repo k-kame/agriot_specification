@@ -9,16 +9,16 @@ title Agriot　管制系／制御系　シーケンス図
 ' ------------------------------------------------------------
 ' ===== System boot lebel (ROS launch) =========================
 box bringup pc #DarkCyan
-participant turtlebot3_pc_bringup
+participant agriot_pc_bringup
 end box
 
 box bringup robot #darkcyan
-participant turtlebot3_bringup
+participant agriot_bringup
 end box
 
 ' ===== Mission control system =========================
 ' ----- input
-box Operater #white
+box Operater #LightGray
 actor operater
 participant joy_node
 entity joy
@@ -26,17 +26,18 @@ end box
 
 ' ===== Robot control system =========================
 ' ----- autonomic nurvous system
-box Integrate #hotpink
-participant agriot_integrate
+box Integrate #LightGray
+participant joy_integrate
 entity cmd_mode
-entity cmd_vel_target
+entity cmd_vel_ratio
 end box
 
-box SLAM #lightgreen
-participant turtlebot3_slam
+box Manual control #hotpink
+participant agriot_integrate
 end box
 
-box Navigation #lightblue
+box ROS Navigation Stack #Orange
+' participant turtlebot3_slam
 participant turtlebot3_navigation
 end box
 
@@ -46,27 +47,32 @@ entity marker_strand
 end box
 
 ' ----- messages from/to farmware
-box Messages to/from farmware #white
+
+box Messages to farmware #white
 entity cmd_vel
+end box
+
+
+box Messages from farmware #white
 entity imu
 entity direction
 entity gps
 end box
 
-' ----- embedded main
-box  embedded main #Orange
-participant dummy
+' ----- Embedded main
+box  Embedded main #LightGreen
+participant agriot_embedded_main
 end box
 
-' ----- farmware
-box  farmware #Orange
+' ----- Farmware
+box  Farmware #LightGreen
 participant turtlebot3_core
 end box
 
 ' ----- monitor system
 box monitoring #Yellow
 collections rviz
-collections gazebo
+' collections gazebo
 end box
 ' ----------
 
@@ -75,51 +81,51 @@ end box
 ' ------------------------------------------------------------
 == System boot ==
 
-' note right of turtlebot3_pc_bringup
+' note right of agriot_pc_bringup
 ' Control software
 ' end note
-' ' turtlebot3_pc_bringup -> agriot_integrate
-' agriot_integrate -> joy_node
-' turtlebot3_pc_bringup -> turtlebot3_navigation
+' ' agriot_pc_bringup -> joy_integrate
+' joy_integrate -> joy_node
+' agriot_pc_bringup -> turtlebot3_navigation
 
-note right of turtlebot3_pc_bringup
-Monitoring software
+note right of agriot_pc_bringup
+Monitoring software (PC)
 end note
-turtlebot3_pc_bringup -> turtlebot3_slam
-turtlebot3_pc_bringup -> rviz
-turtlebot3_pc_bringup -> gazebo
+' agriot_pc_bringup -> turtlebot3_slam
+agriot_pc_bringup -> rviz
+' agriot_pc_bringup -> gazebo
 
-note right of turtlebot3_pc_bringup
-at pc (control software)
+note right of agriot_pc_bringup
+Control software (PC)
 end note
-turtlebot3_pc_bringup -> agriot_integrate
-agriot_integrate -> joy_node
-turtlebot3_pc_bringup -> turtlebot3_navigation
+agriot_pc_bringup -> joy_integrate
+joy_integrate -> joy_node
+agriot_pc_bringup -> turtlebot3_navigation
 
-note right of turtlebot3_bringup
-at robot (control software)
+note right of agriot_bringup
+Control software (ROBOT)
 end note
-turtlebot3_bringup -> dummy
-turtlebot3_bringup -> turtlebot3_core
+agriot_bringup -> agriot_embedded_main
+agriot_bringup -> turtlebot3_core
 
 == Main behavior ==
-group operator
+group operater
 operater -> joy_node : operate
 joy_node -> joy : pub
-agriot_integrate <- joy : sub
-agriot_integrate -> cmd_mode : pub
-agriot_integrate -> cmd_vel_target : pub
-activate cmd_vel_target
+joy_integrate <- joy : sub
+joy_integrate -> cmd_mode : pub
+joy_integrate -> cmd_vel_ratio : pub
+activate cmd_vel_ratio
 end
 
-group #hotpink manual control / SLAM
+group #hotpink manual control mode
 agriot_integrate <- cmd_mode : sub [cmd_mode]
-agriot_integrate <- cmd_vel_target : sub
+agriot_integrate <- cmd_vel_ratio : sub
 agriot_integrate -> cmd_vel : pub
 activate cmd_vel
 end 
 
-group #lightblue navigation mode / SLAM
+group #Orange navigation mode
 turtlebot3_navigation <- cmd_mode : sub [cmd_mode]
 turtlebot3_navigation <- imu : sub
 turtlebot3_navigation <- direction : sub 
@@ -131,21 +137,24 @@ end
 
 == Autonomic nerve system (ANS) ==
 group #pink strand detecter (observer)
+
+agriot_stranddetecter <- cmd_mode : sub [cmd_mode]
 agriot_stranddetecter <- imu : sub
 agriot_stranddetecter -> marker_strand : pub
-agriot_stranddetecter <- cmd_vel_target : sub
-deactivate cmd_vel_target
+agriot_stranddetecter <- cmd_vel_ratio : sub
+deactivate cmd_vel_ratio
 agriot_stranddetecter -> cmd_vel : pub
 end
 
 == Instinctive act (farmware) ==
+agriot_embedded_main <- cmd_vel : sub
 turtlebot3_core <- cmd_vel : sub
 deactivate cmd_vel #lightgreen
 turtlebot3_core -> imu : pub
 turtlebot3_core -> direction : pub
 turtlebot3_core -> gps : pub
 
-== monitor ==
+== monitoring ==
 
 ====
 
