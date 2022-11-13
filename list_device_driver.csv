@@ -19,7 +19,7 @@
 ,,電源スイッチ（モータ）,,o,-,sample_grove_switch,sample_node_grove_switch,ソフトウェアなし
 ,,設定スイッチ（3ch）,,o,-,sample_grove_switch/sample_farm_switch.ino,sample_node_grove_switch,済
 ,表示系,LCD,,,Grove_RGB_Backlight_LCD,-,-,ROSからコードを送り，文字を表示するサンプルを作成する
-,,LED bar,,o,Grove_LED_Bar（IDE から）,,grove_ledbar_rosnode,済
+,,LED bar,,o,Grove_LED_Bar（IDE から）,grove_ledbar,grove_ledbar_rosnode,済
 ,外部センサ,GPS（UART）,,,TinyGPSPlus（https://github.com/mikalhar/TinyGPSPlus.git から）,sample_grove_gpsmodule,,farmまで（ROSでとる必要はあるか？）
 ,,GPS（I2C）,,o,sparkfun_i2c_gps_reading_and_control を IDE から,quick_i2c_gps,-,
 ,,GPS（USB）,,,,,,済んでるのでリポジトリをcheck
