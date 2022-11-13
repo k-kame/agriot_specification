@@ -1,34 +1,45 @@
-,機能,搭載,デバイス名,ライブラリ（メーカー）,リポジトリ（farm）,リポジトリ（ROS）,備考／進捗,
+,機能,デバイス種類,デバイス名,搭載,ライブラリ（メーカー／既存）,リポジトリ（farm）,リポジトリ（ROS）,備考／進捗
 ,,,,,,,,
-主制御系,CPU,o,Raspberry Pi 3/4,,,,,
-,ECU,o,OpenCR,/,git@bitbucket.org:fnctcontrol/turtlebot3_core.git,,メーカー製改造品,
-入力系,電源スイッチ（CPU）,o,,/,/,/,ソフトウェアなし,
-,電源スイッチ（モータ）,o,,/,/,/,ソフトウェアなし,
-,設定スイッチ（3ch）,o,,/,sample_grove_switch/sample_farm_switch.ino,sample_node_grove_switch,済,
-表示系,LCD,,,Grove_RGB_Backlight_LCD,/,/,ROSからコードを送り，文字を表示するサンプルを作成する,
-,LEDバー,o,,Grove_LED_Bar（IDE から）,grove_ledbar,grove_ledbar_rosnode,済,
-外部センサ,GPS（UART）,,,TinyGPSPlus（https://github.com/mikalhar/TinyGPSPlus.git から）,sample_grove_gpsmodule,,farmまで（ROSでとる必要はあるか？）,
-,GPS（I2C）,o,,sparkfun_i2c_gps_reading_and_control を IDE から,quick_i2c_gps,/,,
-,GPS（USB）,,,,,,済んでるのでリポジトリをcheck,
-,GPS parser,o,,TinyGPSPlus,,,,
-,9軸IMU（I2C）,,,,sample_node_grove_imu9dof,,,
-,6軸IMU（組込）,o,,,,,済（turtlebot3_core）,
-,6軸IMU（I2C）,,,Seeed_ICM20600_AK09918-master,sample_grove_imu9dof/sample_farm_imu,,farmまで（要校正）,
-,磁気センサ（I2C）,,,Seeed_ICM20600_AK09918-master,sample_grove_imu9dof/sample_farm_mag,,farmまで（外で校正する）,
-,方位センサ,o,,,,,,
-,webcam,,,,,,,
-,LiDAR,o,,,,,済,
-アクチュエータ,DCモータ（USB）,,,,ros_mc331crctl,,farmまで,
-,DCモータ（MC331MC）,o,,-,libmc331cr,git@bitbucket.org:fnctcontrol/libmc331cr.git,,
-,Dynamixel,o,,,,,済（turtlebot3_core）,
-,RCサーボ,,,,,,,
-操作系,RC受信機（USB）,,,,ros_radiocontrol_arduino,ros_radiocontrol,farmまで,
-,RC受信機（Digital）,,,,同上,,,
-,RC受信機（S-BUS）,,,,,,,
-,Dual Shock 4,o,,joy joy_node,agriot_teleop_ds4,git clone git@bitbucket.org:fnctcontrol/agriot_teleop_ds4.git,自作,DualShock4による遠隔操作
-,PCカーソル,o,,,,,,
-通信系,xbee,,,,,,,
-観測系　,ph,o,,DFRobot_PH-master,Tem_EC_Ph,,,
-,EC，温度,o,,DFRobot_EC-master,,,,
-ドキュメント,,,,,uml_activity_opencr.pu,,,turtlebot3_core.ino のアクティビティ図（フローチャート）
-,,,,,uml_activity_setup.pu,,,uml_activity_opencr.puのsetup部分のみ抽出
+ドキュメント,,,,,,,,
+,システム全体のシーケンス図,umlSeq_a.pu,,,,agriot_specification,,
+,turtlebot3_core.ino のアクティビティ図,uml_activity_opencr.pu,,,,,,
+,Grove のピンレイアウト,list_pinassign_opencr.xlsm,,,,,,
+,,,,,,,,
+基地局,,,,,,,,
+,メインプログラム,,,,,,agriot_integrate,
+,手動操作,Dual Shock 4,ノートPC,o,joy joy_node,agriot_teleop_ds4,joy_integrate,DualShock4による遠隔操作
+,,PCカーソル,,o,,,,
+,,,,,,,,
+ロボット,メインプログラム,CPU,Raspberry Pi 3/4,o,,,turtlebot3,Tbot3 時のraspberryPi側メインプログラム
+,,,,,,,agriot_embedded,agriot 時のraspberryPi側メインプログラム
+,,,,,,,,
+,,,,,,,,
+,,ECU,OpenCR,o,-,turtlebot3_core.git,,メーカー製改造品
+,入力系,電源スイッチ（CPU）,,o,-,sample_grove_switch,sample_node_grove_switch,ソフトウェアなし
+,,電源スイッチ（モータ）,,o,-,sample_grove_switch,sample_node_grove_switch,ソフトウェアなし
+,,設定スイッチ（3ch）,,o,-,sample_grove_switch/sample_farm_switch.ino,sample_node_grove_switch,済
+,表示系,LCD,,,Grove_RGB_Backlight_LCD,-,-,ROSからコードを送り，文字を表示するサンプルを作成する
+,,LED bar,,o,Grove_LED_Bar（IDE から）,,grove_ledbar_rosnode,済
+,外部センサ,GPS（UART）,,,TinyGPSPlus（https://github.com/mikalhar/TinyGPSPlus.git から）,sample_grove_gpsmodule,,farmまで（ROSでとる必要はあるか？）
+,,GPS（I2C）,,o,sparkfun_i2c_gps_reading_and_control を IDE から,quick_i2c_gps,-,
+,,GPS（USB）,,,,,,済んでるのでリポジトリをcheck
+,,GPS parser,,o,TinyGPSPlus,,,
+,,9軸IMU（I2C）,,,,sample_node_grove_imu9dof,,
+,,6軸IMU（組込）,,o,,,,済（turtlebot3_core）
+,,6軸IMU（I2C）,,,Seeed_ICM20600_AK09918-master,sample_grove_imu9dof/sample_farm_imu,sample_node_grove_imu9dof,farmまで（要校正）
+,,磁気センサ（I2C）,,,Seeed_ICM20600_AK09918-master,sample_grove_imu9dof/sample_farm_mag,sample_node_grove_imu9dof,farmまで（外で校正する）
+,,方位センサ,,o,,,,
+,,webcam,,,,,,
+,,LiDAR,,o,,,,済
+,アクチュエータ,DCモータ（USB）,,,,ros_mc331crctl,,farmまで
+,,DCモータ（MC331MC）,,o,-,libmc331cr,libmc331cr.git,
+,,Dynamixel,,o,,,,済（turtlebot3_core）
+,,RCサーボ,,,,,,
+,操作系,RC受信機（USB）,,,,ros_radiocontrol_arduino,ros_radiocontrol,farmまで
+,,RC受信機（Digital）,,,,同上,,
+,,RC受信機（S-BUS）,,,,,,
+,,,,,,,,
+拡張ユニット,,,,,,,,
+,メインプログラム,,,,,robot_exUnit,,
+,観測系　,ph,,o,DFRobot_PH-master,Tem_EC_Ph,,
+,,EC，温度,,o,DFRobot_EC-master,,,
