@@ -10,8 +10,8 @@
 ,手動操作,Dual Shock 4,ノートPC,o,joy joy_node,agriot_teleop_ds4,joy_integrate,DualShock4による遠隔操作
 ,,PCカーソル,,o,,,,
 ,,,,,,,,
-ロボット,メインプログラム,CPU,Raspberry Pi 3/4,o,,,turtlebot3,Tbot3 時のraspberryPi側メインプログラム
-,,,,,,,agriot_embedded,agriot 時のraspberryPi側メインプログラム
+ロボット,メインプログラム (Tbot3),CPU,Raspberry Pi 3/4,o,,,turtlebot3,Tbot3 時のraspberryPi側メインプログラム
+,メインプログラム (agriot),CPU,Raspberry Pi 3/4,o,,,agriot_embedded,agriot 時のraspberryPi側メインプログラム
 ,,,,,,,,
 ,,,,,,,,
 ,,ECU,OpenCR,o,-,turtlebot3_core.git,,メーカー製改造品
@@ -31,6 +31,7 @@
 ,,方位センサ,,o,,,,
 ,,webcam,,,,,,
 ,,LiDAR,,o,,,,済
+,車輪回転速度,回転計 (I2C),,,,,,
 ,アクチュエータ,DCモータ（USB）,,,,ros_mc331crctl,,farmまで
 ,,DCモータ（MC331MC）,,o,-,libmc331cr,libmc331cr.git,
 ,,Dynamixel,,o,,,,済（turtlebot3_core）
