@@ -1,7 +1,7 @@
 @startuml
 ' !pragma useVerticalIf on < switch を立て描画するオプション
 
-title Agriot　ロボット側制御プログラム　メインループ　アクティビティ図
+title Agriot（ロボット）制御プログラム　アクティビティ図
 
 start
 
