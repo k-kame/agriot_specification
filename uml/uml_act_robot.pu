@@ -1,0 +1,112 @@
+@startuml
+' !pragma useVerticalIf on < switch を立て描画するオプション
+
+title Agriot（ロボット）メインプログラム アクティビティ図
+
+start
+
+while (true)
+' --------------------
+partition モード切り替え {
+: モード切替信号取得（cmd_mode）|
+' 
+switch ( モード切り替え )
+    case ( 領域指定モード )
+        : mode_define_area|
+    case ( 操縦モード ) 
+        : mode_manual|
+    case ( 自律モード )
+        : mode_auto_
+         (work/)|
+endswitch
+}
+
+' ==================================================
+partition #lightblue 走行アシスト {
+    ' --------------------
+    partition 衝突検出（detectCollision） {
+        : 衝突検出|
+    }
+
+    ' --------------------
+    partition 衝突回避（avoidCollision） { 
+        if (自律モード｜アシストON？) then (true)
+            if (衝突) then (true)
+                : 衝突回避動作|
+            endif
+        endif
+    }
+}
+
+' ==================================================
+
+' --------------------
+partition 自己位置取得（get_selfposition） {
+    : 位置取得|
+    : 方位取得|
+}
+
+' --------------------
+partition 状態表示（showState） {
+    : 状態表示（LED）|
+    : 状態表示（publish）|
+}
+
+' --------------------
+partition #yellow  状態発信（publishState） { 
+    : 生存信号／自己位置 e.t.c.|
+}
+
+
+
+' --------------------
+endwhile
+
+end
+@enduml
+' --------------------
+' --------------------
+' --------------------
+
+:条件分岐;
+if (x>0) then (true)
+    : if 文;
+endif
+
+:複数条件分岐;
+if (x==1) then (x==1)
+    :複数条件分岐;
+else if (x==2) then (x==2)
+    :複数条件分岐;
+else (default)
+    :複数条件分岐;
+endif
+
+:switch 文;
+switch (i)
+case ( i == 1 )
+  :Text 1;
+case ( i == 2 ) 
+  :Text 2;
+case ( default )
+  :Text 3;
+endswitch
+
+:繰り返し文（while文）;
+while (i < 10)
+    : while 文（前判定）;
+endwhile
+
+repeat 
+    : while 文（後判定）;
+repeat while (i < 10)
+
+:繰り返し文（for文ぽい書き方）;
+:i=0;
+repeat 
+    : for 文ぽい書き方;
+    : i ++;
+repeat while (i < 10)
+
+stop
+@enduml
