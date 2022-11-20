@@ -3,10 +3,33 @@
 ' ============================================================
 ' ============================================================
 @startuml
-title Agriot（ロボット）メインプログラム アクティビティ図
+title ノードアクティビティ図　雛形
 start
 ' ============================================================
 
+while (true)
+
+' --------------------
+partition ノード名 {
+    if (nodeが働く条件（cmd_modeなど）) then (Y)
+        : input は subscribe が基本;
+        : ノードでやること;
+        : output は publish が基本;
+    endif
+}
+
+
+endwhile
+end
+@enduml
+
+' ============================================================
+' ============================================================
+' ============================================================
+@startuml
+title Agriot（ロボット）モード管理ノード アクティビティ図
+start
+' ============================================================
 
 while (true)
 
@@ -26,19 +49,6 @@ partition モード管理 {
 
     : cmd_mode パラメータ書き換え
      cmd_mode を publish|
-}
-
-partition 手動操縦 {
-    if (cmd_mode==mode_manual) then (Y)
-        : アナログレバー入力取得;
-        : linear_vel_target を計算;
-        : angular_vel_target を計算;
-        : pub_cmd_vel に代入;
-        : pub_cmd_vel をpublish;
-    else (other mode) 
-        : cmd_mode==mode_auto
-        cmd_mode==mode_define_area|
-    endif
 }
 
 ' ' --------------------
@@ -68,28 +78,59 @@ end
 ' ============================================================
 ' ============================================================
 @startuml
-title Agriot（ロボット）走行補助プログラム アクティビティ図
+title Agriot（ロボット）手動操縦ノード アクティビティ図
 start
 ' ============================================================
 
-' --------------------
-partition #lightblue 走行アシスト {
-    ' --------------------
-    partition 衝突検出（detectCollision） {
-        : 衝突検出|
-    }
+while (true)
 
-    ' --------------------
-    partition 衝突回避（avoidCollision） { 
-        if (自律モード｜アシストON？) then (true)
+partition 手動操縦 {
+    if (cmd_mode==mode_manual) then (Y)
+        : アナログレバー入力取得;
+        : linear_vel_target を計算;
+        : angular_vel_target を計算;
+        : pub_cmd_vel に代入;
+        : pub_cmd_vel をpublish;
+    else (other mode) 
+        : cmd_mode==mode_auto
+        cmd_mode==mode_define_area|
+    endif
+}
+
+endwhile
+end
+@enduml
+
+' ============================================================
+' ============================================================
+' ============================================================
+@startuml
+title Agriot（ロボット）走行補助ノード アクティビティ図
+start
+' ============================================================
+
+while(true)
+
+' --------------------
+partition 走行アシスト {
+
+    if (走行アシストON) then (Y)
+        ' --------------------
+        partition 衝突検出（detectCollision） {
+            : 衝突検出|
+        }
+
+        ' --------------------
+        partition 衝突回避（avoidCollision） { 
             if (衝突) then (true)
                 : 衝突回避動作|
             endif
-        endif
-    }
+        }
+    endif
 }
 
-stop
+endwhile
+end
 @enduml
 
 ' ============================================================
