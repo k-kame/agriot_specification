@@ -8,16 +8,21 @@ start
 while (true)
 ' --------------------
 partition モード切り替え {
-: モード切替信号取得（cmd_mode）|
+: parameters
+ ロボットモデル名取得 (robot_model)
+ モード切替信号取得（cmd_mode）|
 ' 
-switch ( モード切り替え )
-    case ( 領域指定モード )
+switch ( cmd_mode )
+    case ( mode_manual ) 
+        : joy より操作信号取得|
+        : linear_vel_target を計算|
+        : angular_vel_target を計算|
+        : pub_cmd_vel に代入|
+        : pub_cmd_vel をpublish|
+    case ( mode_define_area )
         : mode_define_area|
-    case ( 操縦モード ) 
-        : mode_manual|
-    case ( 自律モード )
-        : mode_auto_
-         (work/)|
+    case ( mode_auto )
+        : mode_auto|
 endswitch
 }
 
