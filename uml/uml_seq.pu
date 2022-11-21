@@ -26,14 +26,14 @@ end box
 
 ' ===== Robot control system =========================
 ' ----- autonomic nurvous system
-box Integrate #LightGray
-participant joy_integrate
+box Mode management #LightGray
+participant agriot_modemanagement
 entity cmd_mode
-entity cmd_vel_ratio
 end box
 
 box Manual control #hotpink
 participant agriot_integrate
+entity cmd_vel_target
 end box
 
 box ROS Navigation Stack #Orange
@@ -84,8 +84,8 @@ end box
 ' note right of agriot_pc_bringup
 ' Control software
 ' end note
-' ' agriot_pc_bringup -> joy_integrate
-' joy_integrate -> joy_node
+' ' agriot_pc_bringup -> agriot_modemanagement
+' agriot_modemanagement -> joy_node
 ' agriot_pc_bringup -> turtlebot3_navigation
 
 note right of agriot_pc_bringup
@@ -98,9 +98,10 @@ agriot_pc_bringup -> rviz
 note right of agriot_pc_bringup
 Control software (PC)
 end note
-agriot_pc_bringup -> joy_integrate
-joy_integrate -> joy_node
+agriot_pc_bringup -> agriot_modemanagement
+agriot_pc_bringup -> agriot_integrate
 agriot_pc_bringup -> turtlebot3_navigation
+agriot_pc_bringup -> agriot_stranddetecter
 
 note right of agriot_bringup
 Control software (ROBOT)
@@ -112,15 +113,15 @@ agriot_bringup -> turtlebot3_core
 group operater
 operater -> joy_node : operate
 joy_node -> joy : pub
-joy_integrate <- joy : sub
-joy_integrate -> cmd_mode : pub
-joy_integrate -> cmd_vel_ratio : pub
-activate cmd_vel_ratio
+agriot_modemanagement <- joy : sub
+agriot_modemanagement -> cmd_mode : pub
+agriot_integrate -> cmd_vel_target : pub
+activate cmd_vel_target
 end
 
 group #hotpink manual control mode
 agriot_integrate <- cmd_mode : sub [cmd_mode]
-agriot_integrate <- cmd_vel_ratio : sub
+agriot_integrate <- cmd_vel_target : sub
 agriot_integrate -> cmd_vel : pub
 activate cmd_vel
 end 
@@ -141,8 +142,8 @@ group #pink strand detecter (observer)
 agriot_stranddetecter <- cmd_mode : sub [cmd_mode]
 agriot_stranddetecter <- imu : sub
 agriot_stranddetecter -> marker_strand : pub
-agriot_stranddetecter <- cmd_vel_ratio : sub
-deactivate cmd_vel_ratio
+agriot_stranddetecter <- cmd_vel_target : sub
+deactivate cmd_vel_target
 agriot_stranddetecter -> cmd_vel : pub
 end
 
