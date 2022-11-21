@@ -115,6 +115,8 @@ operater -> joy_node : operate
 joy_node -> joy : pub
 agriot_modemanagement <- joy : sub
 agriot_modemanagement -> cmd_mode : pub
+' 
+joy -> agriot_integrate : sub
 agriot_integrate -> cmd_vel_target : pub
 activate cmd_vel_target
 end
