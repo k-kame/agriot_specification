@@ -98,6 +98,7 @@ agriot_pc_bringup -> rviz
 note right of agriot_pc_bringup
 Control software (PC)
 end note
+agriot_pc_bringup -> joy_node
 agriot_pc_bringup -> agriot_modemanagement
 agriot_pc_bringup -> agriot_integrate
 agriot_pc_bringup -> turtlebot3_navigation
