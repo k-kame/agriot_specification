@@ -42,7 +42,7 @@ box ROS Navigation Stack #Orange
 participant turtlebot3_navigation
 end box
 
-box ANS (detector) #pink
+box ANS (strand detector) #pink
 participant agriot_stranddetecter
 entity marker_strand
 end box
@@ -53,7 +53,6 @@ end box
 entity cmd_vel_robot
 ' end box
 
-
 box Messages from farmware #white
 entity imu
 entity direction
@@ -61,7 +60,7 @@ entity gps
 end box
 
 ' ----- Embedded main
-box  Embedded main #LightGreen
+box  Embedded main #GreenYellow
 participant agriot_embedded_main
 end box
 
@@ -73,7 +72,7 @@ participant turtlebot3_core
 end box
 
 ' ----- monitor system
-box monitoring #Yellow
+box Monitoring #Yellow
 collections rviz
 ' collections gazebo
 end box
@@ -113,7 +112,7 @@ end note
 agriot_bringup -> agriot_embedded_main
 agriot_bringup -> turtlebot3_core
 
-== Main behavior ==
+== Manual operation ==
 group operater
 operater -> joy_node : operate
 joy_node -> joy : pub
@@ -125,6 +124,7 @@ agriot_integrate -> cmd_vel_manual : pub
 activate cmd_vel_manual
 end
 
+== Computer aided operation ==
 group #hotpink manual control mode
 agriot_integrate <- cmd_mode : sub [cmd_mode]
 agriot_integrate <- cmd_vel_manual : sub
@@ -140,11 +140,7 @@ turtlebot3_navigation <- gps : sub
 turtlebot3_navigation -> cmd_vel_robot : pub
 end
 
-== DB management system ==
-
-== Autonomic nerve system (ANS) ==
-group #pink strand detecter (observer)
-
+group #pink autonomic nerve system (strand detector)
 agriot_stranddetecter <- cmd_mode : sub [cmd_mode]
 agriot_stranddetecter <- cmd_vel_manual : sub
 deactivate cmd_vel_manual
@@ -153,20 +149,28 @@ agriot_stranddetecter -> marker_strand : pub
 agriot_stranddetecter -> cmd_vel_robot : pub
 end
 
-== Instinctive act (farmware) ==
+== behavior of the robot ==
+
+group #GreenYellow act by the embedded main
 agriot_embedded_main <- cmd_vel_robot : sub
 ' turtlebot3_core <- cmd_vel_robot : sub
 deactivate cmd_vel_robot #lightgreen
 agriot_embedded_main -> cmd_vel : pub
 activate cmd_vel
+end
+
+group #lightgreen act by the firmware
 turtlebot3_core <- cmd_vel : sub
 deactivate cmd_vel
 ' 
 turtlebot3_core -> imu : pub
 turtlebot3_core -> direction : pub
 turtlebot3_core -> gps : pub
+end
 
 == monitoring ==
+
+== data base management system ==
 
 ====
 
