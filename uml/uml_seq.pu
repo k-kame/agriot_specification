@@ -26,15 +26,16 @@ end box
 
 ' ===== Robot control system =========================
 ' ----- autonomic nurvous system
-box Mode management #LightGray
-participant agriot_modemanagement
-entity cmd_mode
-end box
+' box Mode management #LightGray
+' participant agriot_modemanagement
+' entity cmd_mode
+' end box
 
 box Manual control #hotpink
 participant agriot_integrate
 end box
 
+entity cmd_mode
 entity cmd_vel_manual
 
 box ROS Navigation Stack #Orange
@@ -101,7 +102,7 @@ note right of agriot_pc_bringup
 Control software (PC)
 end note
 agriot_pc_bringup -> joy_node
-agriot_pc_bringup -> agriot_modemanagement
+' agriot_pc_bringup -> agriot_modemanagement
 agriot_pc_bringup -> agriot_integrate
 agriot_pc_bringup -> turtlebot3_navigation
 agriot_pc_bringup -> agriot_stranddetecter
@@ -113,13 +114,14 @@ agriot_bringup -> agriot_embedded_main
 agriot_bringup -> turtlebot3_core
 
 == Manual operation ==
-group operater
+group #lightgray operater
 operater -> joy_node : operate
 joy_node -> joy : pub
-agriot_modemanagement <- joy : sub
-agriot_modemanagement -> cmd_mode : pub
+' agriot_modemanagement <- joy : sub
+' agriot_modemanagement -> cmd_mode : pub
 ' 
 joy -> agriot_integrate : sub
+agriot_integrate -> cmd_mode : pub
 agriot_integrate -> cmd_vel_manual : pub
 activate cmd_vel_manual
 end
