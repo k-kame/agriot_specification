@@ -48,24 +48,24 @@ participant agriot_stranddetecter
 entity marker_strand
 end box
 
-' ----- messages from/to farmware
-
 ' box Messages to farmware #white
 entity cmd_vel_robot
 ' end box
-
-box Messages from farmware #white
-entity imu
-entity direction
-entity gps
-end box
 
 ' ----- Embedded main
 box  Embedded main #GreenYellow
 participant agriot_embedded_main
 end box
 
+' ----- messages from/to farmware
+
+box Messages from/to farmware #white
+entity imu
+entity direction
+entity gps
+' 
 entity cmd_vel
+end box
 
 ' ----- Farmware
 box  Farmware #LightGreen
@@ -91,12 +91,6 @@ end box
 ' agriot_modemanagement -> joy_node
 ' agriot_pc_bringup -> turtlebot3_navigation
 
-note right of agriot_pc_bringup
-Monitoring software (PC)
-end note
-' agriot_pc_bringup -> turtlebot3_slam
-agriot_pc_bringup -> rviz
-' agriot_pc_bringup -> gazebo
 
 note right of agriot_pc_bringup
 Control software (PC)
@@ -112,6 +106,13 @@ Control software (ROBOT)
 end note
 agriot_bringup -> agriot_embedded_main
 agriot_bringup -> turtlebot3_core
+
+note right of agriot_pc_bringup
+Monitoring software (PC)
+end note
+' agriot_pc_bringup -> turtlebot3_slam
+agriot_pc_bringup -> rviz
+' agriot_pc_bringup -> gazebo
 
 == Manual operation ==
 group #lightgray operater
