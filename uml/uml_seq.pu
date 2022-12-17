@@ -1,8 +1,8 @@
-# turtlebot3_core シーケンス図
+# agriot_core シーケンス図
 
 @startuml
 
-title Agriot　管制系／制御系　シーケンス図
+title Agriot　制御系／管制系　シーケンス図
 
 ' ------------------------------------------------------------
 ' ---------- define classifier
@@ -13,7 +13,7 @@ participant agriot_pc_bringup
 end box
 
 box bringup robot #darkcyan
-participant agriot_bringup
+participant agriot_robot_bringup
 end box
 
 ' ===== Mission control system =========================
@@ -69,7 +69,7 @@ end box
 
 ' ----- Farmware
 box  Farmware #LightGreen
-participant turtlebot3_core
+participant agriot_core
 end box
 
 ' ----- monitor system
@@ -98,20 +98,20 @@ end note
 agriot_pc_bringup -> joy_node
 ' agriot_pc_bringup -> agriot_modemanagement
 agriot_pc_bringup -> agriot_integrate
-agriot_pc_bringup -> turtlebot3_navigation
-agriot_pc_bringup -> agriot_stranddetecter
+agriot_pc_bringup --> turtlebot3_navigation
+agriot_pc_bringup --> agriot_stranddetecter
 
-note right of agriot_bringup
+note right of agriot_robot_bringup
 Control software (ROBOT)
 end note
-agriot_bringup -> agriot_embedded_main
-agriot_bringup -> turtlebot3_core
+agriot_robot_bringup -> agriot_embedded_main
+agriot_robot_bringup -> agriot_core
 
 note right of agriot_pc_bringup
 Monitoring software (PC)
 end note
 ' agriot_pc_bringup -> turtlebot3_slam
-agriot_pc_bringup -> rviz
+agriot_pc_bringup --> rviz
 ' agriot_pc_bringup -> gazebo
 
 == Manual operation ==
@@ -156,19 +156,19 @@ end
 
 group #GreenYellow act by the embedded main
 agriot_embedded_main <- cmd_vel_robot : sub
-' turtlebot3_core <- cmd_vel_robot : sub
+' agriot_core <- cmd_vel_robot : sub
 deactivate cmd_vel_robot #lightgreen
 agriot_embedded_main -> cmd_vel : pub
 activate cmd_vel
 end
 
 group #lightgreen act by the firmware
-turtlebot3_core <- cmd_vel : sub
+agriot_core <- cmd_vel : sub
 deactivate cmd_vel
 ' 
-turtlebot3_core -> imu : pub
-turtlebot3_core -> direction : pub
-turtlebot3_core -> gps : pub
+agriot_core -> imu : pub
+agriot_core -> direction : pub
+agriot_core -> gps : pub
 end
 
 == monitoring ==
