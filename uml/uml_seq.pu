@@ -49,7 +49,7 @@ entity marker_strand
 end box
 
 ' box Messages to farmware #white
-entity cmd_vel_robot
+entity cmd_vel_auto
 ' end box
 
 ' ----- Embedded main
@@ -91,7 +91,6 @@ end box
 ' agriot_modemanagement -> joy_node
 ' agriot_pc_bringup -> turtlebot3_navigation
 
-
 note right of agriot_pc_bringup
 Control software (PC)
 end note
@@ -115,7 +114,7 @@ agriot_pc_bringup --> rviz
 ' agriot_pc_bringup -> gazebo
 
 == Manual operation ==
-group #lightgray operater
+group #hotpink manual control mode
 operater -> joy_node : operate
 joy_node -> joy : pub
 ' agriot_modemanagement <- joy : sub
@@ -128,36 +127,40 @@ activate cmd_vel_manual
 end
 
 == Computer aided operation ==
-group #hotpink manual control mode
-agriot_integrate <- cmd_mode : sub [cmd_mode]
-agriot_integrate <- cmd_vel_manual : sub
-agriot_integrate -> cmd_vel_robot : pub
-activate cmd_vel_robot
-end 
+' group #hotpink manual control mode
+' ' agriot_integrate <- cmd_mode : sub [cmd_mode]
+' agriot_integrate <- cmd_vel_manual : sub
+' agriot_integrate -> cmd_vel_auto : pub
+' ' activate cmd_vel_auto
+' end 
 
 group #Orange navigation mode
-turtlebot3_navigation <- cmd_mode : sub [cmd_mode]
+' turtlebot3_navigation <- cmd_mode : sub [cmd_mode]
 turtlebot3_navigation <- imu : sub
 turtlebot3_navigation <- direction : sub 
 turtlebot3_navigation <- gps : sub
-turtlebot3_navigation -> cmd_vel_robot : pub
+turtlebot3_navigation -> cmd_vel_auto : pub
+activate cmd_vel_auto
 end
 
 group #pink autonomic nerve system (strand detector)
-agriot_stranddetecter <- cmd_mode : sub [cmd_mode]
+' agriot_stranddetecter <- cmd_mode : sub [cmd_mode]
 agriot_stranddetecter <- cmd_vel_manual : sub
-deactivate cmd_vel_manual
+' deactivate cmd_vel_manual
 agriot_stranddetecter <- imu : sub
 agriot_stranddetecter -> marker_strand : pub
-agriot_stranddetecter -> cmd_vel_robot : pub
+agriot_stranddetecter -> cmd_vel_auto : pub
 end
 
 == behavior of the robot ==
 
 group #GreenYellow act by the embedded main
-agriot_embedded_main <- cmd_vel_robot : sub
-' agriot_core <- cmd_vel_robot : sub
-deactivate cmd_vel_robot #lightgreen
+agriot_embedded_main <- cmd_mode : sub [cmd_mode]
+agriot_embedded_main <- cmd_vel_manual : sub
+deactivate cmd_vel_manual
+agriot_embedded_main <- cmd_vel_auto : sub
+' agriot_core <- cmd_vel_auto : sub
+deactivate cmd_vel_auto #lightgreen
 agriot_embedded_main -> cmd_vel : pub
 activate cmd_vel
 end
